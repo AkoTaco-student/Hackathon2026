@@ -1,0 +1,5 @@
+# One shared development identity; DO NOT use this policy for multi-tenant production.
+user sentinel-dev
+topic readwrite org/#
+topic readwrite hub/analysis/#
+

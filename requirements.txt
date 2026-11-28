@@ -1,0 +1,18 @@
+# Core backend and API
+pydantic>=2.8,<3.0
+fastapi>=0.115,<1.0
+uvicorn[standard]>=0.30,<1.0
+python-multipart>=0.0.9
+httpx>=0.27,<1.0
+
+# Qt/QML desktop dashboard
+PySide6>=6.8,<7.0
+
+# MQTT client (Mosquitto broker runs as a separate container/service)
+paho-mqtt>=2.1,<3.0
+
+# Optional high-performance lossless text compression adapter
+zstandard>=0.23,<1.0
+
+# Tests
+pytest>=8.0,<10.0

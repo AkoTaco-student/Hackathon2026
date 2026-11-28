@@ -1,0 +1,17 @@
+# Client certificate subject CN is mapped to MQTT username.
+# Each organisation certificate CN must equal its lowercase organisation_id.
+pattern write org/%u/events/#
+pattern read org/%u/alerts/#
+
+# Dedicated central hub certificate CN must be exactly sentinel-hub.
+user sentinel-hub
+topic read org/+/events/#
+topic write org/+/alerts/#
+topic write hub/analysis/requests/#
+topic read hub/analysis/results/#
+
+# Separate AI worker certificate identity.
+user sentinel-ai-worker
+topic read hub/analysis/requests/#
+topic write hub/analysis/results/#
+topic write org/+/alerts/#

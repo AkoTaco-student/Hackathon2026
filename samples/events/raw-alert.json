@@ -1,0 +1,13 @@
+{
+  "event_id": "evt-sample-alpine-0001",
+  "timestamp": "2026-12-04T10:04:00Z",
+  "source": "firewall",
+  "type": "suspicious_outbound_connection",
+  "severity": "high",
+  "confidence": 0.83,
+  "summary": "Firewall blocked outbound TLS connection to secure-login-check.example from workstation 10.0.4.22. Analyst: analyst@example.org. API key=demo-secret-do-not-use.",
+  "indicators": [
+    {"type": "domain", "value": "secure-login-check.example", "confidence": 0.92},
+    {"type": "ipv4", "value": "203.0.113.44", "confidence": 0.72}
+  ]
+}
