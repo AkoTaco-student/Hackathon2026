@@ -1,0 +1,89 @@
+# Swiss Sentinel · TCS Digital Assistance
+
+A scam check for TCS members, built for the Lausanne Hackathon 2026 TCS challenge.
+
+* **Members** use **TCS Digital Assistance**, a chat-style web app. They send a screenshot, a photo of a letter or QR code, a link or the text, and get a **Risk level** meter, the top three reasons, one action, the official channel to check, and a conversation with the Apertus assistant and TCS experts.
+* **TCS experts** use the **TCS Intelligence Desk**, a Qt/QML desktop app. They work the queues of reports the engine cannot judge yet ("NEW") and reports members disputed, confirm campaigns, correct scores and reply to members. Every decision feeds the next member's answer.
+
+The meter has four states and **never says "safe"**:
+
+| State | Shown to the member |
+|---|---|
+| 0–30 % | "No indications found" |
+| 30–70 % | "Suspicious" |
+| 70–100 % | "Very likely a scam" |
+| NEW | "Can't judge yet": no needle, no number; a TCS expert checks it and replies in the chat |
+
+## Quick start (macOS)
+
+```bash
+scripts/setup_macos.sh        # once: brew packages, .venv, certificates, WASM encoder, C++ renderer, tests
+scripts/sentinel.sh up        # hub (member app + Desk API) in the background, TCS Intelligence Desk in front
+scripts/member.sh             # opens TCS Digital Assistance in the browser (http://localhost:8080)
+```
+
+To run the demo, go to the Desk's **Overview** page and press **▶ Start**. You play the TCS expert, and the runner tells you when it is your turn. Tick "Runner also plays the expert" to automate that. From the terminal, `scripts/sentinel.sh scenario --speed 3` plays the expert steps itself; add `--manual-expert` to do them in the Desk.
+
+* **No AI key needed.** Without one, the rules engine and the community engine answer every report, and the assistant uses templates. To use Apertus, add `AI_API_KEY` to `.env` (Public AI, `swiss-ai/apertus-v1.5-70b`). This enables:
+  * the Threat Analyst, which reads the image through Apertus 1.5 vision on a PII-masked copy;
+  * the conversational assistant;
+  * the Campaign Investigator agent.
+* **Linux:** `scripts/sentinel.sh` and `scripts/member.sh` also work. Use `video_backend/build_linux.sh` for the renderer.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `scripts/sentinel.sh up / down / status / reset` | Starts, stops or wipes the TCS backend (hub + Desk) |
+| `scripts/member.sh [--url]` | Opens the member app, starting the hub first if needed |
+| `scripts/sentinel.sh scenario [--speed N] [--manual-expert]` | Sends 30 multilingual member reports through the real member API |
+| `scripts/sentinel.sh evaluate` | Offline evaluation of the engine on the scenario (no servers needed) |
+| `scripts/sentinel.sh attack` | Replay, tamper, wrong-key and rogue-certificate attempts. All 11 must be refused |
+| `python -m pytest -q` | Runs 39 tests, including Python↔browser crypto interop and HTTP end-to-end |
+| `scripts/fetch_vendor.sh` | Vendors the libwebp WebAssembly encoder for the browser (needs npm, run once) |
+
+## How it works
+
+```
+Browser (member)                         Hub (one process, two listeners)                       TCS Intelligence Desk
+────────────────                         ────────────────────────────────                       ────────────────────
+strip EXIF, classify image ──┐           member API :8080 (public)        Desk API :8443 (mTLS + signed requests)
+QR/text → lossless WebP      │           ┌──────────────────────────┐     ┌──────────────────────────────┐
+photo   → lossy WebP q80     ├─analysis─▶│ open in RAM (hub key)    │     │ queues · campaigns · learning│◀── review, reply,
+seal analysis → hub key      │ envelope  │ mask PII → OCR, QR, QR-bill│    │ evidence ciphertext only     │    confirm/reject
+seal evidence → Desk key ────┴─evidence─▶│ rules + community engine │────▶│ SSE live events              │──▶ decrypt image
+   (only with consent)         envelope  │ (+ Apertus agents)       │     └──────────────────────────────┘    locally (Desk key)
+◀── sealed to session key ── SSE ────────│ campaigns · reputation · rules · rescoring                         
+```
+
+* **Transport is HTTP, not MQTT.** The member API is public; its content is end-to-end encrypted at the application layer. The Desk API needs a client certificate issued by the hackathon CA plus an ECDSA signature on every request.
+* **The percentage comes from a transparent engine**, never from the LLM. See `config/decision.json`, which contains:
+  * signal strengths
+  * community weights
+  * NEW rules
+  * multilingual lexicon
+  * reasons and band texts in EN and FR
+* **Community loop.**
+  1. Two similar reports form an *emerging* campaign.
+  2. An expert confirms it. Its IBANs, domains and phone numbers become known scam indicators.
+  3. Every member who reported it gets an encrypted campaign alert.
+  4. Open reports are rescored.
+  5. The next member with the same indicator gets "Very likely" immediately.
+* **Learning from wrong assessments.** When an expert corrects a score:
+  * the indicators' reputation is updated;
+  * a pattern rule is learned (scam type, brand, payment rail), which applies to new domains too;
+  * the change is logged with the score before and after.
+  You can watch this happen on the Desk's *Learning* page.
+* **Official channels.** `config/official_channels.json` is the template for TCS to fill in. Fields left as `TODO` fall back to neutral advice. See [docs/OFFICIAL_CHANNELS.md](docs/OFFICIAL_CHANNELS.md).
+
+## Documentation
+
+* [docs/DEMO_RUNBOOK.md](docs/DEMO_RUNBOOK.md): pitch script mapped to the jury criteria
+* [docs/SECURITY_AND_PRIVACY.md](docs/SECURITY_AND_PRIVACY.md): threat model, envelopes, retention
+* [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): modules, data model, APIs, how to extend
+* [docs/OFFICIAL_CHANNELS.md](docs/OFFICIAL_CHANNELS.md): the template for TCS
+* [docs/QML_INTEGRATION.md](docs/QML_INTEGRATION.md): Desk bridge contract
+* [docs/VIDEO_BACKEND_CONTRACT.md](docs/VIDEO_BACKEND_CONTRACT.md): the C++ FFmpeg renderer that decodes the WebP evidence
+* [docs/CHANGES.md](docs/CHANGES.md): what changed in v2
+
+All scenario content is synthetic. It uses `.example` domains, test IBANs and phone numbers, and every image is marked "SYNTHETIC TEST SAMPLE".

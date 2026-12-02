@@ -1,0 +1,17 @@
+# Hub: HTTP APIs, crypto
+cryptography>=42
+starlette>=0.37
+uvicorn>=0.30,<1.0
+pydantic>=2.8,<3.0
+
+# Image pipeline (in-memory): decoding, WebP, QR codes / Swiss QR-bill, masking
+Pillow>=10.3
+opencv-python-headless>=4.9
+numpy>=1.26
+# OCR uses the tesseract binary (brew install tesseract tesseract-lang); no Python package needed
+
+# TCS Intelligence Desk (Qt/QML); the C++ SentinelMedia plugin must match this Qt version
+PySide6>=6.8,<7.0
+
+# Tests
+pytest>=8.0,<10.0

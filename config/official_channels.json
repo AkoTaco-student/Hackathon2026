@@ -1,0 +1,429 @@
+{
+  "_instructions": [
+    "Template for Thibault. Fill every field marked TODO. Keep ids, keys and structure unchanged.",
+    "Language keys: fr, de, it, en. The member app shows en (default) or fr; de/it are used when the scam itself is in that language.",
+    "official_domains are used to detect lookalike domains (e.g. post-ch-delivery.example vs post.ch): list only domains the organisation really owns.",
+    "Leave a field as an empty string if it does not exist (e.g. no phone line). Never put a number or link here that came from a scam message."
+  ],
+  "version": "1.0",
+  "organisations": [
+    {
+      "id": "swiss-post",
+      "name": {
+        "fr": "La Poste",
+        "de": "Die Post",
+        "it": "La Posta",
+        "en": "Swiss Post"
+      },
+      "aliases": [
+        "swiss post",
+        "la poste",
+        "die post",
+        "la posta",
+        "post.ch",
+        "postlogistics"
+      ],
+      "official_domains": [
+        "post.ch"
+      ],
+      "scam_types": [
+        "parcel_fee",
+        "delivery_notice",
+        "fake_invoice"
+      ],
+      "official_channel": {
+        "url": "TODO",
+        "phone": "TODO",
+        "report_form": "TODO",
+        "email": ""
+      },
+      "recommended_action": {
+        "fr": "TODO: one sentence",
+        "de": "TODO: one sentence",
+        "it": "TODO: one sentence",
+        "en": "TODO: one sentence"
+      }
+    },
+    {
+      "id": "twint",
+      "name": {
+        "fr": "TWINT",
+        "de": "TWINT",
+        "it": "TWINT",
+        "en": "TWINT"
+      },
+      "aliases": [
+        "twint"
+      ],
+      "official_domains": [
+        "twint.ch"
+      ],
+      "scam_types": [
+        "refund_scam",
+        "marketplace_payment"
+      ],
+      "official_channel": {
+        "url": "TODO",
+        "phone": "TODO",
+        "report_form": "TODO",
+        "email": ""
+      },
+      "recommended_action": {
+        "fr": "TODO",
+        "de": "TODO",
+        "it": "TODO",
+        "en": "TODO"
+      }
+    },
+    {
+      "id": "postfinance",
+      "name": {
+        "fr": "PostFinance",
+        "de": "PostFinance",
+        "it": "PostFinance",
+        "en": "PostFinance"
+      },
+      "aliases": [
+        "postfinance",
+        "post finance"
+      ],
+      "official_domains": [
+        "postfinance.ch"
+      ],
+      "scam_types": [
+        "bank_credentials",
+        "fake_bank_call"
+      ],
+      "official_channel": {
+        "url": "TODO",
+        "phone": "TODO",
+        "report_form": "TODO",
+        "email": ""
+      },
+      "recommended_action": {
+        "fr": "TODO",
+        "de": "TODO",
+        "it": "TODO",
+        "en": "TODO"
+      }
+    },
+    {
+      "id": "customs",
+      "name": {
+        "fr": "Office fédéral de la douane et de la sécurité des frontières (OFDF)",
+        "de": "Bundesamt für Zoll und Grenzsicherheit (BAZG)",
+        "it": "Ufficio federale dell'imposizione e della sicurezza dei confini (UDSC)",
+        "en": "Federal Office for Customs and Border Security (FOCBS)"
+      },
+      "aliases": [
+        "douane",
+        "zoll",
+        "dogana",
+        "customs",
+        "ofdf",
+        "bazg",
+        "udsc"
+      ],
+      "official_domains": [
+        "bazg.admin.ch"
+      ],
+      "scam_types": [
+        "parcel_fee",
+        "customs_fee"
+      ],
+      "official_channel": {
+        "url": "TODO",
+        "phone": "TODO",
+        "report_form": "TODO",
+        "email": ""
+      },
+      "recommended_action": {
+        "fr": "TODO",
+        "de": "TODO",
+        "it": "TODO",
+        "en": "TODO"
+      }
+    },
+    {
+      "id": "police-cyber",
+      "name": {
+        "fr": "la police",
+        "de": "die Polizei",
+        "it": "la polizia",
+        "en": "the police"
+      },
+      "aliases": [
+        "police",
+        "polizei",
+        "polizia"
+      ],
+      "official_domains": [],
+      "scam_types": [
+        "fake_police",
+        "extortion"
+      ],
+      "official_channel": {
+        "url": "TODO",
+        "phone": "TODO",
+        "report_form": "TODO",
+        "email": ""
+      },
+      "recommended_action": {
+        "fr": "TODO",
+        "de": "TODO",
+        "it": "TODO",
+        "en": "TODO"
+      }
+    },
+    {
+      "id": "tcs",
+      "name": {
+        "fr": "TCS",
+        "de": "TCS",
+        "it": "TCS",
+        "en": "TCS"
+      },
+      "aliases": [
+        "tcs",
+        "touring club"
+      ],
+      "official_domains": [
+        "tcs.ch"
+      ],
+      "scam_types": [
+        "membership_renewal",
+        "roadside_fee"
+      ],
+      "official_channel": {
+        "url": "TODO",
+        "phone": "TODO",
+        "report_form": "TODO",
+        "email": ""
+      },
+      "recommended_action": {
+        "fr": "TODO",
+        "de": "TODO",
+        "it": "TODO",
+        "en": "TODO"
+      }
+    }
+  ],
+  "scam_types": [
+    {
+      "id": "parcel_fee",
+      "label": {
+        "fr": "Frais de livraison / colis",
+        "de": "Paketgebühr",
+        "it": "Spese di spedizione",
+        "en": "Parcel or delivery fee"
+      }
+    },
+    {
+      "id": "customs_fee",
+      "label": {
+        "fr": "Frais de douane",
+        "de": "Zollgebühr",
+        "it": "Dazi doganali",
+        "en": "Customs fee"
+      }
+    },
+    {
+      "id": "delivery_notice",
+      "label": {
+        "fr": "Avis de livraison",
+        "de": "Zustellbenachrichtigung",
+        "it": "Avviso di consegna",
+        "en": "Delivery notice"
+      }
+    },
+    {
+      "id": "fake_invoice",
+      "label": {
+        "fr": "Fausse facture / QR-facture",
+        "de": "Gefälschte Rechnung / QR-Rechnung",
+        "it": "Fattura falsa / QR-fattura",
+        "en": "Fake invoice / QR-bill"
+      }
+    },
+    {
+      "id": "refund_scam",
+      "label": {
+        "fr": "Faux remboursement",
+        "de": "Falsche Rückerstattung",
+        "it": "Falso rimborso",
+        "en": "Fake refund"
+      }
+    },
+    {
+      "id": "marketplace_payment",
+      "label": {
+        "fr": "Paiement sur petites annonces",
+        "de": "Zahlung bei Kleinanzeigen",
+        "it": "Pagamento su annunci",
+        "en": "Marketplace payment"
+      }
+    },
+    {
+      "id": "bank_credentials",
+      "label": {
+        "fr": "Codes bancaires",
+        "de": "Bank-Zugangsdaten",
+        "it": "Credenziali bancarie",
+        "en": "Bank login or codes"
+      }
+    },
+    {
+      "id": "fake_bank_call",
+      "label": {
+        "fr": "Faux appel de la banque",
+        "de": "Falscher Bankanruf",
+        "it": "Falsa chiamata della banca",
+        "en": "Fake bank call"
+      }
+    },
+    {
+      "id": "fake_police",
+      "label": {
+        "fr": "Faux policier",
+        "de": "Falscher Polizist",
+        "it": "Falso poliziotto",
+        "en": "Fake police officer"
+      }
+    },
+    {
+      "id": "extortion",
+      "label": {
+        "fr": "Chantage",
+        "de": "Erpressung",
+        "it": "Estorsione",
+        "en": "Extortion"
+      }
+    },
+    {
+      "id": "membership_renewal",
+      "label": {
+        "fr": "Renouvellement d'adhésion",
+        "de": "Mitgliedschaftserneuerung",
+        "it": "Rinnovo dell'adesione",
+        "en": "Membership renewal"
+      }
+    },
+    {
+      "id": "roadside_fee",
+      "label": {
+        "fr": "Frais de dépannage",
+        "de": "Pannenhilfegebühr",
+        "it": "Spese di soccorso stradale",
+        "en": "Roadside assistance fee"
+      }
+    },
+    {
+      "id": "prize",
+      "label": {
+        "fr": "Faux gain / cadeau",
+        "de": "Falscher Gewinn / Geschenk",
+        "it": "Falsa vincita / regalo",
+        "en": "Fake prize or gift"
+      }
+    },
+    {
+      "id": "job_offer",
+      "label": {
+        "fr": "Fausse offre d'emploi",
+        "de": "Falsches Jobangebot",
+        "it": "Falsa offerta di lavoro",
+        "en": "Fake job offer"
+      }
+    },
+    {
+      "id": "unknown",
+      "label": {
+        "fr": "Type inconnu",
+        "de": "Unbekannter Typ",
+        "it": "Tipo sconosciuto",
+        "en": "Unknown type"
+      }
+    }
+  ],
+  "emergency": {
+    "already_paid": {
+      "title": {
+        "fr": "J'ai déjà payé",
+        "de": "Ich habe schon bezahlt",
+        "it": "Ho già pagato",
+        "en": "I already paid"
+      },
+      "steps": [
+        {
+          "fr": "TODO",
+          "de": "TODO",
+          "it": "TODO",
+          "en": "Call your bank now using the number on your bank card or statement and ask them to stop the payment."
+        },
+        {
+          "fr": "TODO",
+          "de": "TODO",
+          "it": "TODO",
+          "en": "Keep the message, the payment receipt and the beneficiary details."
+        },
+        {
+          "fr": "TODO",
+          "de": "TODO",
+          "it": "TODO",
+          "en": "File a report with the police."
+        }
+      ],
+      "contacts": [
+        {
+          "label": {
+            "fr": "TODO",
+            "de": "TODO",
+            "it": "TODO",
+            "en": "TODO: card blocking line"
+          },
+          "phone": "TODO",
+          "url": ""
+        }
+      ]
+    },
+    "gave_codes": {
+      "title": {
+        "fr": "J'ai donné mes codes",
+        "de": "Ich habe meine Codes weitergegeben",
+        "it": "Ho dato i miei codici",
+        "en": "I gave my codes or password"
+      },
+      "steps": [
+        {
+          "fr": "TODO",
+          "de": "TODO",
+          "it": "TODO",
+          "en": "Call your bank immediately and have your access blocked."
+        },
+        {
+          "fr": "TODO",
+          "de": "TODO",
+          "it": "TODO",
+          "en": "Change the password everywhere you used it, starting with your e-mail."
+        },
+        {
+          "fr": "TODO",
+          "de": "TODO",
+          "it": "TODO",
+          "en": "Never share codes received by SMS: no bank, police or TCS employee will ask for them."
+        }
+      ],
+      "contacts": []
+    }
+  },
+  "general_reporting": {
+    "name": {
+      "fr": "TODO: national reporting office",
+      "de": "TODO",
+      "it": "TODO",
+      "en": "TODO"
+    },
+    "url": "TODO",
+    "phone": ""
+  }
+}

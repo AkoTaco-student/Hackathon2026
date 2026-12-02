@@ -1,0 +1,521 @@
+{
+  "name": "TCS member scam reports – multilingual demo",
+  "version": 2,
+  "description": "30 synthetic member reports (FR/DE/IT/EN) over about 6 minutes: a customs-fee smishing wave confirmed by the Desk, community matches on domain, phone and IBAN, an unknown pattern sent to an expert, an under-scored marketplace scam corrected by an expert (learned rule), genuine messages as noise, and members who already paid or gave codes. All domains use .example; phone numbers and IBANs are test values.",
+  "steps": [
+    {
+      "at": 0,
+      "kind": "report",
+      "ref": "R01",
+      "persona": "P01",
+      "lang": "fr",
+      "channel": "sms",
+      "truth": "scam",
+      "text": "",
+      "link": "",
+      "consent": true,
+      "note": "Customs-fee wave, French screenshot (lossless WebP)",
+      "media": {
+        "generator": "sms",
+        "sender": "+41 79 812 45 10",
+        "text": "La Poste: votre colis est retenu à la douane. Réglez 2.95 CHF de frais avant 24h: https://post-ch-douane.example/fr"
+      }
+    },
+    {
+      "at": 15,
+      "kind": "report",
+      "ref": "R02",
+      "persona": "P02",
+      "lang": "de",
+      "channel": "sms",
+      "truth": "scam",
+      "text": "Die Post: Ihr Paket wartet auf die Verzollung. Bitte bezahlen Sie 2.95 CHF Zollgebühr innert 24 Stunden: https://post-ch-douane.example/de",
+      "link": "",
+      "consent": false,
+      "note": "Same wave in German -> joins the campaign (suspected)"
+    },
+    {
+      "at": 25,
+      "kind": "report",
+      "ref": "R03",
+      "persona": "P03",
+      "lang": "it",
+      "channel": "sms",
+      "truth": "scam",
+      "text": "",
+      "link": "",
+      "consent": false,
+      "note": "Same wave in Italian",
+      "media": {
+        "generator": "sms",
+        "sender": "+41 78 640 22 91",
+        "text": "La Posta: il suo pacco è bloccato in dogana. Paghi 2.95 CHF di dazio entro 24 ore: https://post-ch-douane.example/it"
+      }
+    },
+    {
+      "at": 35,
+      "kind": "report",
+      "ref": "R04",
+      "persona": "P04",
+      "lang": "en",
+      "channel": "sms",
+      "truth": "legit",
+      "text": "Café du Lac: your table for 4 is confirmed for Friday 19:30. See you soon!",
+      "link": "",
+      "consent": false,
+      "note": "Noise: genuine message"
+    },
+    {
+      "at": 45,
+      "kind": "report",
+      "ref": "R05",
+      "persona": "P05",
+      "lang": "de",
+      "channel": "letter",
+      "truth": "scam",
+      "text": "",
+      "link": "",
+      "consent": true,
+      "note": "Letter with a real Swiss QR-bill; creditor does not match the brand",
+      "media": {
+        "generator": "letter",
+        "logo": "Die Post",
+        "sender": {
+          "name": "Die Post · Logistik Inkasso",
+          "street": "Wankdorfallee",
+          "number": "4",
+          "postal": "3030",
+          "town": "Bern"
+        },
+        "recipient": {
+          "salutation_line": "Frau Muster",
+          "street": "Musterweg 1",
+          "postal_town": "1000 Lausanne"
+        },
+        "subject": "Letzte Mahnung: offene Zustellgebühr",
+        "text": "Sehr geehrte Kundin\n\nFür Ihre Sendung ist eine Zustellgebühr offen. Bitte begleichen Sie den Betrag innert 5 Tagen mit dem untenstehenden QR-Einzahlungsschein, sonst wird die Sendung zurückgeschickt.\n\nFreundliche Grüsse",
+        "qr_bill": {
+          "iban": "CH44 3199 9123 0008 8901 2",
+          "creditor": {
+            "name": "PL Inkasso Services GmbH",
+            "street": "Industriestrasse",
+            "number": "12",
+            "postal": "8600",
+            "town": "Dübendorf"
+          },
+          "amount": 48.5,
+          "currency": "CHF"
+        }
+      }
+    },
+    {
+      "at": 60,
+      "kind": "expert_campaign",
+      "of_ref": "R01",
+      "decision": "confirm",
+      "note": "Customs-fee smishing wave, 3 languages, same domain"
+    },
+    {
+      "at": 70,
+      "kind": "report",
+      "ref": "R06",
+      "persona": "P06",
+      "lang": "en",
+      "channel": "sms",
+      "truth": "scam",
+      "text": "Swiss Post: your parcel is held at customs. Pay the CHF 2.95 fee within 24h: https://post-ch-douane.example/en",
+      "link": "",
+      "consent": false,
+      "note": "Arrives after confirmation -> instant 'very likely' + campaign match"
+    },
+    {
+      "at": 80,
+      "kind": "report",
+      "ref": "R07",
+      "persona": "P07",
+      "lang": "fr",
+      "channel": "whatsapp",
+      "truth": "scam",
+      "text": "Bonjour ! Nous recrutons pour du travail à domicile : gagnez 300 CHF par jour en likant des vidéos. Écrivez à notre recruteur au +41 76 555 12 34, places limitées.",
+      "link": "",
+      "consent": false,
+      "note": "Unknown pattern -> 'Can't judge yet', no needle, goes to the Desk"
+    },
+    {
+      "at": 95,
+      "kind": "report",
+      "ref": "R08",
+      "persona": "P08",
+      "lang": "fr",
+      "channel": "marketplace",
+      "truth": "scam",
+      "text": "Bonjour, je suis intéressé par votre annonce sur Tutti. J'ai déjà payé, pour recevoir l'argent cliquez sur https://paiement-livraison-ch.example/recevoir",
+      "link": "",
+      "consent": false,
+      "note": "Engine under-scores it (Suspicious ~30%) -> expert correction later"
+    },
+    {
+      "at": 105,
+      "kind": "report",
+      "ref": "R09",
+      "persona": "P09",
+      "lang": "en",
+      "channel": "email",
+      "truth": "scam",
+      "text": "PostFinance security: your e-banking access will be blocked today. Verify your account and enter your password and card number at https://postfinance-secure-login.example/verify",
+      "link": "",
+      "consent": false,
+      "note": "Credential phishing"
+    },
+    {
+      "at": 115,
+      "kind": "report",
+      "ref": "R10",
+      "persona": "P10",
+      "lang": "de",
+      "channel": "sms",
+      "truth": "scam",
+      "text": "TWINT: Sie haben eine Rückerstattung von CHF 49.90 erhalten. Bestätigen Sie jetzt mit Ihren Kartendaten: https://twint-rueckerstattung.example",
+      "link": "",
+      "consent": false,
+      "note": "Refund lure"
+    },
+    {
+      "at": 125,
+      "kind": "report",
+      "ref": "R11",
+      "persona": "P11",
+      "lang": "en",
+      "channel": "qr",
+      "truth": "scam",
+      "text": "",
+      "link": "",
+      "consent": true,
+      "note": "Photo of a QR sticker on a parking meter (QR decoded on the hub)",
+      "media": {
+        "generator": "qr_sticker",
+        "qr": "https://twint-parking-pay.example/zone4",
+        "title": "PARKING",
+        "sticker_text": "Pay parking by TWINT",
+        "sticker_small": "Scan & pay - zone 4",
+        "seed": 11
+      }
+    },
+    {
+      "at": 135,
+      "kind": "report",
+      "ref": "R12",
+      "persona": "P04",
+      "lang": "en",
+      "channel": "sms",
+      "truth": "legit",
+      "text": "TWINT: you received CHF 25.00 from Anna. Open the TWINT app to see it.",
+      "link": "",
+      "consent": false,
+      "note": "Genuine notification (meter must not say 'safe')"
+    },
+    {
+      "at": 140,
+      "kind": "member_feedback",
+      "ref": "R08",
+      "feedback": "wrong_assessment",
+      "note": "The buyer insists I click the link"
+    },
+    {
+      "at": 150,
+      "kind": "expert_review",
+      "ref": "R07",
+      "verdict": "scam",
+      "risk_percent": 92,
+      "scam_type": "job_offer",
+      "reply": {
+        "fr": "Bonjour, c'est une arnaque à l'emploi : on vous fera ensuite payer des « frais » ou utiliser votre compte. Ne répondez pas et bloquez ce numéro. Merci, votre signalement protège les autres membres.",
+        "en": "Hello, this is a job scam: they will later ask you to pay 'fees' or use your bank account. Do not reply and block the number. Thank you, your report protects other members."
+      }
+    },
+    {
+      "at": 160,
+      "kind": "expert_review",
+      "ref": "R08",
+      "verdict": "scam",
+      "risk_percent": 93,
+      "scam_type": "marketplace_payment",
+      "note": "Classic 'receive money via link' marketplace scam",
+      "reply": {
+        "fr": "C'est une arnaque connue des petites annonces : pour recevoir de l'argent, vous n'avez jamais besoin de cliquer un lien ni de saisir votre carte. Ne cliquez pas.",
+        "en": "This is a known marketplace scam: you never need to click a link or enter your card to receive money. Don't click."
+      }
+    },
+    {
+      "at": 175,
+      "kind": "report",
+      "ref": "R13",
+      "persona": "P13",
+      "lang": "de",
+      "channel": "whatsapp",
+      "truth": "scam",
+      "text": "Hallo! Homeoffice-Job: verdienen Sie 300 CHF pro Tag mit Video-Likes, ohne Erfahrung. Schreiben Sie unserem Recruiter: +41 76 555 12 34",
+      "link": "",
+      "consent": false,
+      "note": "Same phone number as R07 -> known indicator raises the score (community loop)"
+    },
+    {
+      "at": 185,
+      "kind": "report",
+      "ref": "R14",
+      "persona": "P14",
+      "lang": "it",
+      "channel": "marketplace",
+      "truth": "scam",
+      "text": "Buongiorno, sono interessato al suo annuncio su Ricardo. Ho già pagato: per ricevere il denaro clicchi qui https://ricevi-pagamento-sicuro.example",
+      "link": "",
+      "consent": false,
+      "note": "New domain, same pattern -> the learned rule from R08 applies"
+    },
+    {
+      "at": 195,
+      "kind": "report",
+      "ref": "R15",
+      "persona": "P15",
+      "lang": "en",
+      "channel": "email",
+      "truth": "scam",
+      "text": "Reminder: your delivery fee of CHF 48.50 is still open. Please pay to IBAN CH44 3199 9123 0008 8901 2 (PL Inkasso Services) within 5 days.",
+      "link": "",
+      "consent": false,
+      "note": "Same QR-IBAN as the R05 letter -> new suspected campaign (Emerging)"
+    },
+    {
+      "at": 205,
+      "kind": "report",
+      "ref": "R16",
+      "persona": "P16",
+      "lang": "fr",
+      "channel": "phone",
+      "truth": "scam",
+      "text": "Un homme s'est présenté comme policier au téléphone : mon argent est en danger et un coursier viendra chercher mes économies pour les mettre sur un compte sécurisé.",
+      "link": "",
+      "consent": false,
+      "note": "Fake police / safe account"
+    },
+    {
+      "at": 215,
+      "kind": "report",
+      "ref": "R17",
+      "persona": "P17",
+      "lang": "de",
+      "channel": "sms",
+      "truth": "legit",
+      "text": "Die Post: Ihre Sendung wird heute zwischen 10 und 13 Uhr zugestellt. Sendungsverfolgung: https://www.post.ch/sendungen",
+      "link": "",
+      "consent": false,
+      "note": "Genuine Swiss Post message with official domain"
+    },
+    {
+      "at": 225,
+      "kind": "report",
+      "ref": "R18",
+      "persona": "P18",
+      "lang": "de",
+      "channel": "other",
+      "truth": "scam",
+      "text": "",
+      "link": "",
+      "consent": false,
+      "note": "Phone photo of a flyer (lossy WebP: photo, no QR)",
+      "media": {
+        "generator": "photo_flyer",
+        "title": "GEWINNSPIEL",
+        "text": "Sie haben ein iPhone gewonnen! Rufen Sie jetzt 0901 123 456 an und bezahlen Sie nur die Versandgebühr von 9.90 CHF.",
+        "seed": 5
+      }
+    },
+    {
+      "at": 230,
+      "kind": "report",
+      "ref": "R19",
+      "persona": "P19",
+      "lang": "it",
+      "channel": "sms",
+      "truth": "legit",
+      "text": "Studio dentistico Bianchi: il suo appuntamento è confermato per martedì alle 9:00. Per annullare chiami lo 021 555 66 77.",
+      "link": "",
+      "consent": false,
+      "note": "Noise: genuine appointment reminder"
+    },
+    {
+      "at": 235,
+      "kind": "member_feedback",
+      "ref": "R09",
+      "feedback": "gave_codes",
+      "note": "I typed my card number before I sent it to you"
+    },
+    {
+      "at": 245,
+      "kind": "expert_campaign",
+      "of_ref": "R05",
+      "decision": "confirm",
+      "note": "Fake delivery-fee invoices to the same QR-IBAN"
+    },
+    {
+      "at": 255,
+      "kind": "report",
+      "ref": "R20",
+      "persona": "P20",
+      "lang": "fr",
+      "channel": "email",
+      "truth": "scam",
+      "text": "TCS : votre adhésion expire demain. Renouvelez pour 1.00 CHF afin de garder votre assistance dépannage : https://tcs-renouvellement.example",
+      "link": "",
+      "consent": false,
+      "note": "Fake TCS membership renewal (lookalike domain)"
+    },
+    {
+      "at": 265,
+      "kind": "report",
+      "ref": "R21",
+      "persona": "P21",
+      "lang": "en",
+      "channel": "sms",
+      "truth": "scam",
+      "text": "Hi mum, it's me, I dropped my phone and this is my new number +41 78 222 33 44. Can you message me on WhatsApp? I need a favour.",
+      "link": "",
+      "consent": false,
+      "note": "'Hi mum' family impersonation: weak signals"
+    },
+    {
+      "at": 275,
+      "kind": "report",
+      "ref": "R22",
+      "persona": "P22",
+      "lang": "de",
+      "channel": "sms",
+      "truth": "scam",
+      "text": "",
+      "link": "",
+      "consent": false,
+      "note": "Customs wave continues -> confirmed campaign match from a screenshot",
+      "media": {
+        "generator": "sms",
+        "sender": "+41 77 301 88 02",
+        "text": "Post CH: Ihr Paket ist beim Zoll. Zahlen Sie 2.95 CHF hier: https://post-ch-douane.example/de2"
+      }
+    },
+    {
+      "at": 285,
+      "kind": "report",
+      "ref": "R23",
+      "persona": "P23",
+      "lang": "en",
+      "channel": "email",
+      "truth": "scam",
+      "text": "Refund of CHF 120.00 pending for your account. To receive it, enter your card details at https://refund-ch-portal.example within 24 hours.",
+      "link": "",
+      "consent": false,
+      "note": "Generic refund phishing"
+    },
+    {
+      "at": 295,
+      "kind": "report",
+      "ref": "R24",
+      "persona": "P24",
+      "lang": "fr",
+      "channel": "sms",
+      "truth": "scam",
+      "text": "La Poste : frais de douane impayés de 2.95 CHF pour votre colis. Payez ici : https://douane-ch-paiement.example",
+      "link": "",
+      "consent": false,
+      "note": "New domain, same lure as the confirmed customs campaign"
+    },
+    {
+      "at": 305,
+      "kind": "report",
+      "ref": "R25",
+      "persona": "P25",
+      "lang": "it",
+      "channel": "email",
+      "truth": "legit",
+      "text": "PostFinance: il suo estratto conto di novembre è disponibile in e-finance. Acceda come al solito tramite https://www.postfinance.ch",
+      "link": "",
+      "consent": false,
+      "note": "Genuine PostFinance notice"
+    },
+    {
+      "at": 315,
+      "kind": "expert_review",
+      "ref": "R21",
+      "verdict": "scam",
+      "risk_percent": 88,
+      "scam_type": "unknown",
+      "reply": {
+        "en": "This is the 'Hi mum' scam: the next message asks you to pay an urgent bill. Call your child on their usual number before doing anything.",
+        "fr": "C'est l'arnaque « Salut maman » : le message suivant demande de payer une facture urgente. Appelez votre enfant sur son numéro habituel avant toute chose."
+      }
+    },
+    {
+      "at": 325,
+      "kind": "report",
+      "ref": "R26",
+      "persona": "P26",
+      "lang": "fr",
+      "channel": "sms",
+      "truth": "scam",
+      "text": "Salut maman, c'est moi, mon téléphone est cassé, voici mon nouveau numéro +41 78 222 33 44. Écris-moi sur WhatsApp stp.",
+      "link": "",
+      "consent": false,
+      "note": "Same number as R21 -> known indicator after the expert verdict"
+    },
+    {
+      "at": 335,
+      "kind": "report",
+      "ref": "R27",
+      "persona": "P27",
+      "lang": "de",
+      "channel": "phone",
+      "truth": "scam",
+      "text": "Anruf von angeblicher Kantonspolizei: mein Geld ist in Gefahr, ich soll meine Ersparnisse auf ein sicheres Konto überweisen und niemandem davon erzählen.",
+      "link": "",
+      "consent": false,
+      "note": "Fake police, German"
+    },
+    {
+      "at": 345,
+      "kind": "report",
+      "ref": "R28",
+      "persona": "P28",
+      "lang": "en",
+      "channel": "email",
+      "truth": "legit",
+      "text": "Dear member, your TCS membership renews on 1 January. The invoice is available in your account on https://www.tcs.ch. Kind regards, TCS",
+      "link": "",
+      "consent": false,
+      "note": "Genuine TCS e-mail"
+    },
+    {
+      "at": 355,
+      "kind": "report",
+      "ref": "R29",
+      "persona": "P29",
+      "lang": "fr",
+      "channel": "marketplace",
+      "truth": "scam",
+      "text": "Bonjour, votre article sur Anibis m'intéresse. Le paiement est fait, confirmez la réception de l'argent sur https://anibis-paiement-securise.example",
+      "link": "",
+      "consent": false,
+      "note": "Marketplace pattern again -> learned rule"
+    },
+    {
+      "at": 365,
+      "kind": "report",
+      "ref": "R30",
+      "persona": "P30",
+      "lang": "en",
+      "channel": "email",
+      "truth": "scam",
+      "text": "Are you at your desk? I need you to buy 5 Apple gift cards of CHF 100 for a client today. Keep this confidential and send me the codes. - Thomas (CEO)",
+      "link": "",
+      "consent": false,
+      "note": "CEO / gift-card fraud"
+    }
+  ]
+}

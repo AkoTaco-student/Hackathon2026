@@ -1,0 +1,26 @@
+.DS_Store
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+*.log
+*.zip
+
+# runtime state
+var/*
+!var/.gitkeep
+
+# issued identities contain private keys - regenerate with scripts/pki.py
+certificates/issued/
+# WARNING: certificates/certs/ca_dir/ec_ca_private.pem (the CA key) is in this
+# folder because the starter shipped it. Do not push it to a public repository.
+
+# participants registry is generated from the scenario by scripts/pki.py
+config/participants.json
+
+# C++ build output
+video_backend/build/

@@ -1,0 +1,686 @@
+{
+  "decision_config_version": "1.0",
+  "_comment": "Risk = noisy-OR of signal strengths (each 0..1): 1 - prod(1 - s). The LLM only extracts signals; it never sets the percentage. Bands follow the TCS scam meter. The meter never says 'safe'.",
+  "bands": [
+    {
+      "id": "no_indications",
+      "min": 0,
+      "max": 30
+    },
+    {
+      "id": "suspicious",
+      "min": 30,
+      "max": 70
+    },
+    {
+      "id": "very_likely_scam",
+      "min": 70,
+      "max": 101
+    }
+  ],
+  "floor_percent": 3,
+  "new_rules": {
+    "min_reliability": 0.35,
+    "unknown_type_min_risk": 30,
+    "_comment": "NEW (no needle, expert reviews) when evidence is too thin to judge, or when the message is suspicious but matches no known scam type, campaign or learned pattern."
+  },
+  "signals": {
+    "payment_request": {
+      "strength": 0.3,
+      "reason": "asks_payment"
+    },
+    "small_fee": {
+      "strength": 0.35,
+      "reason": "small_fee"
+    },
+    "credential_request": {
+      "strength": 0.55,
+      "reason": "asks_codes"
+    },
+    "urgency": {
+      "strength": 0.2,
+      "reason": "urgency"
+    },
+    "threat": {
+      "strength": 0.25,
+      "reason": "threat"
+    },
+    "prize": {
+      "strength": 0.35,
+      "reason": "prize"
+    },
+    "secrecy": {
+      "strength": 0.3,
+      "reason": "secrecy"
+    },
+    "remote_access": {
+      "strength": 0.55,
+      "reason": "remote_access"
+    },
+    "gift_card_or_crypto": {
+      "strength": 0.55,
+      "reason": "gift_card_crypto"
+    },
+    "link_shortener": {
+      "strength": 0.25,
+      "reason": "link_shortener"
+    },
+    "lookalike_domain": {
+      "strength": 0.6,
+      "reason": "lookalike_domain"
+    },
+    "brand_link_mismatch": {
+      "strength": 0.45,
+      "reason": "brand_link_mismatch"
+    },
+    "foreign_iban_swiss_brand": {
+      "strength": 0.55,
+      "reason": "foreign_iban"
+    },
+    "qr_to_unknown_domain": {
+      "strength": 0.3,
+      "reason": "qr_unknown_domain"
+    },
+    "qr_bill_creditor_mismatch": {
+      "strength": 0.5,
+      "reason": "qr_bill_mismatch"
+    },
+    "unsolicited_refund": {
+      "strength": 0.4,
+      "reason": "refund"
+    },
+    "impersonation": {
+      "strength": 0.15,
+      "reason": "impersonation"
+    },
+    "changed_bank_details": {
+      "strength": 0.45,
+      "reason": "changed_bank"
+    },
+    "safe_account": {
+      "strength": 0.7,
+      "reason": "safe_account"
+    },
+    "easy_money": {
+      "strength": 0.3,
+      "reason": "easy_money"
+    },
+    "family_new_number": {
+      "strength": 0.35,
+      "reason": "family_new_number"
+    }
+  },
+  "community": {
+    "known_scam_indicator": 0.75,
+    "confirmed_campaign_match": 0.85,
+    "suspected_campaign_per_report": 0.12,
+    "suspected_campaign_max": 0.45,
+    "learned_pattern": 0.6,
+    "legit_indicator_damping": 0.5,
+    "official_domain_damping": 0.7,
+    "_comment": "Community signals: indicators confirmed by TCS experts, campaign matches, and patterns learned from expert corrections."
+  },
+  "reliability": {
+    "base": 0.2,
+    "per_signal": 0.08,
+    "text_chars_full": 120,
+    "text_weight": 0.35,
+    "indicator_bonus": 0.1,
+    "llm_bonus": 0.1,
+    "community_bonus": 0.2,
+    "max": 0.97
+  },
+  "campaigns": {
+    "window_days": 30,
+    "suspected_min_reports": 2,
+    "strong_indicators": [
+      "iban",
+      "domain",
+      "url",
+      "phone",
+      "email",
+      "twint"
+    ],
+    "lure_match_requires": [
+      "scam_type",
+      "brand"
+    ],
+    "_comment": "Reports join a campaign by a shared strong indicator, or by the same language-neutral lure (scam type + impersonated brand) - which is how the same scam in FR/DE/IT ends up in one campaign."
+  },
+  "lexicon": {
+    "urgency": [
+      "urgent",
+      "immediately",
+      "within 24",
+      "today only",
+      "last reminder",
+      "final notice",
+      "immédiatement",
+      "urgent",
+      "dernier rappel",
+      "dans les 24",
+      "aujourd'hui",
+      "sofort",
+      "dringend",
+      "innert 24",
+      "innerhalb von 24",
+      "letzte mahnung",
+      "subito",
+      "urgente",
+      "entro 24",
+      "ultimo avviso",
+      "places are limited",
+      "limited places",
+      "places limitées",
+      "begrenzte plätze",
+      "posti limitati"
+    ],
+    "threat": [
+      "blocked",
+      "suspended",
+      "will be returned",
+      "legal action",
+      "fine",
+      "bloqué",
+      "suspendu",
+      "sera renvoyé",
+      "poursuites",
+      "amende",
+      "gesperrt",
+      "zurückgeschickt",
+      "betreibung",
+      "busse",
+      "bloccato",
+      "sospeso",
+      "verrà restituito",
+      "multa"
+    ],
+    "payment_request": [
+      "pay",
+      "payment",
+      "fee",
+      "settle",
+      "payer",
+      "paiement",
+      "frais",
+      "régler",
+      "bezahlen",
+      "zahlung",
+      "gebühr",
+      "begleichen",
+      "pagare",
+      "pagamento",
+      "spese",
+      "tassa",
+      "transfer",
+      "virement",
+      "überweisung",
+      "überweisen",
+      "bonifico",
+      "deposit",
+      "caution",
+      "kaution",
+      "deposito",
+      "renew",
+      "renouvel",
+      "erneuern",
+      "rinnov"
+    ],
+    "credential_request": [
+      "password",
+      "login",
+      "log in",
+      "sms code",
+      "verification code",
+      "card number",
+      "cvv",
+      "mot de passe",
+      "identifiant",
+      "code sms",
+      "code de vérification",
+      "numéro de carte",
+      "passwort",
+      "anmelden",
+      "sms-code",
+      "bestätigungscode",
+      "kartennummer",
+      "codice",
+      "password",
+      "accedi",
+      "numero della carta"
+    ],
+    "prize": [
+      "you won",
+      "winner",
+      "prize",
+      "lottery",
+      "gagné",
+      "gagnant",
+      "loterie",
+      "gewonnen",
+      "gewinner",
+      "lotterie",
+      "vinto",
+      "vincitore",
+      "lotteria"
+    ],
+    "secrecy": [
+      "do not tell",
+      "keep this confidential",
+      "ne dites",
+      "confidentiel",
+      "niemandem",
+      "vertraulich",
+      "non dica",
+      "riservato"
+    ],
+    "remote_access": [
+      "anydesk",
+      "teamviewer",
+      "remote access",
+      "accès à distance",
+      "fernzugriff",
+      "accesso remoto"
+    ],
+    "gift_card_or_crypto": [
+      "gift card",
+      "bitcoin",
+      "crypto",
+      "carte cadeau",
+      "geschenkkarte",
+      "carta regalo",
+      "paysafecard"
+    ],
+    "unsolicited_refund": [
+      "refund",
+      "reimburse",
+      "remboursement",
+      "rembourser",
+      "rückerstattung",
+      "rückzahlung",
+      "rimborso"
+    ],
+    "link_shorteners": [
+      "bit.ly",
+      "tinyurl.com",
+      "t.co",
+      "is.gd",
+      "cutt.ly",
+      "rb.gy",
+      "s.id",
+      "shorturl.at"
+    ],
+    "small_fee_max_chf": 10,
+    "changed_bank_details": [
+      "changed his bank",
+      "changed her bank",
+      "new bank details",
+      "bank details changed",
+      "nouvelles coordonnées bancaires",
+      "changé de banque",
+      "neue bankverbindung",
+      "bankverbindung geändert",
+      "nuove coordinate bancarie",
+      "cambiato banca"
+    ],
+    "safe_account": [
+      "safe account",
+      "secure account",
+      "move your savings",
+      "move my savings",
+      "transfer your savings",
+      "withdraw cash",
+      "withdraw your money",
+      "hand over",
+      "courier will collect",
+      "your money is at risk",
+      "your account is being used",
+      "compte sécurisé",
+      "compte sûr",
+      "mettre votre argent en sécurité",
+      "retirer de l'argent",
+      "retirer votre argent",
+      "un coursier",
+      "votre argent est en danger",
+      "sicheres konto",
+      "sicherheitskonto",
+      "geld abheben",
+      "ersparnisse",
+      "bargeld abholen",
+      "ihr geld ist in gefahr",
+      "conto sicuro",
+      "prelevare contanti",
+      "i suoi risparmi",
+      "il suo denaro è in pericolo"
+    ],
+    "easy_money": [
+      "earn",
+      "per day",
+      "per hour",
+      "work from home",
+      "liking videos",
+      "like videos",
+      "recruiter",
+      "no experience",
+      "gagner",
+      "par jour",
+      "par heure",
+      "travail à domicile",
+      "sans expérience",
+      "recruteur",
+      "verdienen",
+      "pro tag",
+      "pro stunde",
+      "von zu hause",
+      "ohne erfahrung",
+      "guadagnare",
+      "al giorno",
+      "lavoro da casa",
+      "senza esperienza"
+    ],
+    "family_new_number": [
+      "hi mum",
+      "hi mom",
+      "hi dad",
+      "my new number",
+      "this is my new number",
+      "dropped my phone",
+      "salut maman",
+      "coucou maman",
+      "salut papa",
+      "mon nouveau numéro",
+      "téléphone est cassé",
+      "hallo mama",
+      "hallo papa",
+      "meine neue nummer",
+      "handy ist kaputt",
+      "ciao mamma",
+      "ciao papà",
+      "il mio nuovo numero",
+      "telefono rotto"
+    ]
+  },
+  "reasons": {
+    "asks_payment": {
+      "en": "It asks you to pay.",
+      "fr": "Le message vous demande de payer."
+    },
+    "small_fee": {
+      "en": "It asks for a small fee - a classic trick to get your card details.",
+      "fr": "Il demande de petits frais : une astuce classique pour obtenir votre carte."
+    },
+    "asks_codes": {
+      "en": "It asks for passwords or codes. No real company asks for these.",
+      "fr": "Il demande des mots de passe ou des codes. Aucune vraie entreprise ne fait cela."
+    },
+    "urgency": {
+      "en": "It puts you under time pressure.",
+      "fr": "Il vous met sous pression de temps."
+    },
+    "threat": {
+      "en": "It threatens you (blocked account, returned parcel, fine).",
+      "fr": "Il vous menace (compte bloqué, colis renvoyé, amende)."
+    },
+    "prize": {
+      "en": "It promises a prize or gift.",
+      "fr": "Il promet un prix ou un cadeau."
+    },
+    "secrecy": {
+      "en": "It asks you to keep it secret.",
+      "fr": "Il vous demande de garder le secret."
+    },
+    "remote_access": {
+      "en": "It asks you to install remote-control software.",
+      "fr": "Il vous demande d'installer un logiciel de contrôle à distance."
+    },
+    "gift_card_crypto": {
+      "en": "It asks for gift cards or crypto-currency.",
+      "fr": "Il demande des cartes cadeaux ou des cryptomonnaies."
+    },
+    "link_shortener": {
+      "en": "The link is shortened, so you cannot see where it really goes.",
+      "fr": "Le lien est raccourci : on ne voit pas où il mène vraiment."
+    },
+    "lookalike_domain": {
+      "en": "The website imitates {brand} but is not {official}.",
+      "fr": "Le site imite {brand} mais n'est pas {official}."
+    },
+    "brand_link_mismatch": {
+      "en": "It claims to be {brand}, but the link does not go to {official}.",
+      "fr": "Il prétend venir de {brand}, mais le lien ne mène pas à {official}."
+    },
+    "foreign_iban": {
+      "en": "It claims to be {brand}, but the money goes to a foreign bank account.",
+      "fr": "Il prétend venir de {brand}, mais l'argent part sur un compte étranger."
+    },
+    "qr_unknown_domain": {
+      "en": "The QR code leads to an unknown website.",
+      "fr": "Le code QR mène à un site inconnu."
+    },
+    "qr_bill_mismatch": {
+      "en": "The QR-bill pays someone other than the sender named in the letter.",
+      "fr": "La QR-facture paie quelqu'un d'autre que l'expéditeur du courrier."
+    },
+    "refund": {
+      "en": "It offers a refund you did not ask for.",
+      "fr": "Il propose un remboursement que vous n'avez pas demandé."
+    },
+    "impersonation": {
+      "en": "It uses the name of {brand}.",
+      "fr": "Il utilise le nom de {brand}."
+    },
+    "known_scam_indicator": {
+      "en": "This {kind} was already confirmed as a scam by TCS experts.",
+      "fr": "Ce {kind} a déjà été confirmé comme arnaque par les experts TCS."
+    },
+    "confirmed_campaign": {
+      "en": "It matches a scam campaign confirmed by TCS ({count} reports).",
+      "fr": "Il correspond à une campagne d'arnaque confirmée par le TCS ({count} signalements)."
+    },
+    "suspected_campaign": {
+      "en": "{count} other members reported something very similar.",
+      "fr": "{count} autres membres ont signalé un message très similaire."
+    },
+    "learned_pattern": {
+      "en": "TCS experts recently classified this kind of message as a scam.",
+      "fr": "Les experts TCS ont récemment classé ce type de message comme arnaque."
+    },
+    "nothing_found": {
+      "en": "We found no typical scam signs, but that does not prove it is genuine.",
+      "fr": "Nous n'avons trouvé aucun signe typique d'arnaque, mais cela ne prouve pas qu'il soit authentique."
+    },
+    "too_little": {
+      "en": "There is not enough information to judge it reliably.",
+      "fr": "Il n'y a pas assez d'informations pour en juger de façon fiable."
+    },
+    "unknown_pattern": {
+      "en": "It is suspicious, but it does not match any scam we know yet.",
+      "fr": "C'est suspect, mais cela ne correspond à aucune arnaque connue."
+    },
+    "changed_bank": {
+      "en": "It says the bank details have changed - a common trick to redirect your money.",
+      "fr": "Il annonce un changement de coordonnées bancaires : une astuce courante pour détourner votre argent."
+    },
+    "safe_account": {
+      "en": "It asks you to move or hand over money \"to keep it safe\" – police and banks never do this.",
+      "fr": "Il vous demande de déplacer ou remettre de l'argent « pour le protéger » – la police et les banques ne font jamais cela."
+    },
+    "easy_money": {
+      "en": "It promises easy money for little work.",
+      "fr": "Il promet de l'argent facile pour peu de travail."
+    },
+    "family_new_number": {
+      "en": "Someone claims to be family writing from a new number - call them on their usual number first.",
+      "fr": "Quelqu'un prétend être un proche avec un nouveau numéro - appelez-le d'abord sur son numéro habituel."
+    }
+  },
+  "band_text": {
+    "no_indications": {
+      "title": {
+        "en": "No indications found",
+        "fr": "Aucun indice trouvé"
+      },
+      "explain": {
+        "en": "Never 'safe': a real message today can be faked tomorrow. Always check via the official way.",
+        "fr": "Jamais « sûr » : un vrai message aujourd'hui peut être imité demain. Vérifiez toujours par le canal officiel."
+      },
+      "action": {
+        "en": "If in doubt, contact {org} using the details on their official website, not the ones in the message.",
+        "fr": "En cas de doute, contactez {org} avec les coordonnées de son site officiel, pas celles du message."
+      }
+    },
+    "suspicious": {
+      "title": {
+        "en": "Suspicious",
+        "fr": "Suspect"
+      },
+      "explain": {
+        "en": "Don't click or pay. Check via the official channel first.",
+        "fr": "Ne cliquez pas et ne payez pas. Vérifiez d'abord par le canal officiel."
+      },
+      "action": {
+        "en": "Don't click or pay. Check with {org} via their official channel first.",
+        "fr": "Ne cliquez pas, ne payez pas. Vérifiez d'abord auprès de {org} par le canal officiel."
+      }
+    },
+    "very_likely_scam": {
+      "title": {
+        "en": "Very likely a scam",
+        "fr": "Très probablement une arnaque"
+      },
+      "explain": {
+        "en": "Delete, block, report. Your report warns the next member.",
+        "fr": "Supprimez, bloquez, signalez. Votre signalement avertit le prochain membre."
+      },
+      "action": {
+        "en": "Delete the message and block the sender. Do not pay or click. Your report already warns other members.",
+        "fr": "Supprimez le message et bloquez l'expéditeur. Ne payez pas, ne cliquez pas. Votre signalement avertit déjà d'autres membres."
+      }
+    },
+    "new": {
+      "title": {
+        "en": "Can't judge yet",
+        "fr": "Impossible de juger pour l'instant"
+      },
+      "explain": {
+        "en": "Unknown pattern: a TCS expert checks it and replies to you here.",
+        "fr": "Schéma inconnu : un expert TCS vérifie et vous répond ici."
+      },
+      "action": {
+        "en": "Don't click, pay or reply until a TCS expert has answered you here.",
+        "fr": "Ne cliquez pas, ne payez pas et ne répondez pas avant la réponse d'un expert TCS ici."
+      }
+    }
+  },
+  "fallback_org": {
+    "en": "the organisation",
+    "fr": "l'organisation"
+  },
+  "scam_type_keywords": {
+    "_comment": "First matching type wins (order matters). Used when the AI is not configured, and to sanity-check its answer.",
+    "marketplace_payment": [
+      "tutti",
+      "ricardo",
+      "anibis",
+      "marketplace",
+      "petite annonce",
+      "kleinanzeige",
+      "annuncio",
+      "your ad",
+      "votre annonce",
+      "ihr inserat",
+      "il suo annuncio",
+      "buyer",
+      "acheteur",
+      "käufer",
+      "acquirente",
+      "receive the money",
+      "recevoir l'argent",
+      "geld erhalten",
+      "ricevere il denaro"
+    ],
+    "customs_fee": [
+      "customs",
+      "douane",
+      "zoll",
+      "dogana",
+      "import duty",
+      "droits de douane"
+    ],
+    "parcel_fee": [
+      "parcel",
+      "package",
+      "delivery",
+      "colis",
+      "livraison",
+      "paket",
+      "sendung",
+      "zustellung",
+      "pacco",
+      "spedizione",
+      "consegna"
+    ],
+    "refund_scam": [
+      "refund",
+      "remboursement",
+      "rückerstattung",
+      "rimborso"
+    ],
+    "bank_credentials": [
+      "e-banking",
+      "ebanking",
+      "account verification",
+      "vérifier votre compte",
+      "konto verifizieren",
+      "verifica il conto",
+      "card blocked",
+      "carte bloquée",
+      "karte gesperrt",
+      "carta bloccata"
+    ],
+    "fake_police": [
+      "police",
+      "polizei",
+      "polizia",
+      "kantonspolizei",
+      "safe account",
+      "compte sécurisé",
+      "sicheres konto",
+      "conto sicuro",
+      "prosecutor",
+      "procureur",
+      "staatsanwalt"
+    ],
+    "fake_invoice": [
+      "invoice",
+      "facture",
+      "rechnung",
+      "fattura",
+      "qr-bill",
+      "qr-facture",
+      "qr-rechnung",
+      "reminder",
+      "rappel",
+      "mahnung",
+      "sollecito"
+    ],
+    "membership_renewal": [
+      "membership",
+      "adhésion",
+      "cotisation",
+      "mitgliedschaft",
+      "mitgliederbeitrag",
+      "affiliazione"
+    ],
+    "prize": [
+      "you won",
+      "gagné",
+      "gewonnen",
+      "vinto",
+      "gift",
+      "cadeau",
+      "geschenk",
+      "regalo"
+    ]
+  }
+}
