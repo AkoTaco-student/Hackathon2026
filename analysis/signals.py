@@ -31,6 +31,37 @@ def detect_language(text: str) -> str:
     return best if scores[best] >= 2 else "unknown"
 
 
+_DIGIT_SWAPS = str.maketrans({"0": "o", "1": "l", "3": "e", "5": "s"})
+
+
+def _undo_digit_swaps(value: str) -> str:
+    """'p0st' -> 'post': scam hosts replace letters with look-alike digits."""
+    return value.translate(_DIGIT_SWAPS)
+
+
+def _edit_distance(a: str, b: str) -> int:
+    previous = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        current = [i]
+        for j, cb in enumerate(b, 1):
+            current.append(min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + (ca != cb)))
+        previous = current
+    return previous[-1]
+
+
+def _typo_of_official(host: str, channels: Channels) -> str | None:
+    """Organisation id if the host's main label is one or two typos away from an official domain label
+    ('twlnt.ch' ~ 'twint.ch'). Only labels of 5+ letters are compared, shorter ones collide with real words."""
+    labels = host.split(".")
+    label = _undo_digit_swaps(labels[-2] if len(labels) >= 2 else labels[0]).replace("-", "")
+    for org in channels.organisations:
+        for domain in org.get("official_domains", []):
+            official = domain.split(".")[0]
+            if len(official) >= 5 and label != official and _edit_distance(label, official) <= (2 if len(official) >= 9 else 1):
+                return org["id"]
+    return None
+
+
 def _contains(text: str, terms: list[str]) -> list[str]:
     lowered = text.lower()
     return [term for term in terms if term.lower() in lowered]
@@ -42,6 +73,9 @@ def extract_signals(text: str, link: str, ocr_text: str, qr: list[dict], channel
     corpus = "\n".join(part for part in (text, link, ocr_text) if part)
     qr_text = "\n".join(item.get("payload", "") for item in qr if item.get("kind") in {"url", "text"})
     indicators = ind.extract(corpus + "\n" + qr_text)
+    # What is PRINTED (typed, pasted or read by OCR), before the QR content is added: needed to compare both.
+    printed_ibans = [item["value"] for item in ind.extract(corpus) if item["type"] == "iban"]
+    printed_amounts = [amount for amount, _currency in ind.parse_amounts(corpus)]
     for item in qr:
         if item["kind"] == "swiss_qr_bill" and item["bill"]["iban"]:
             indicators.append({"type": "iban", "value": item["bill"]["iban"], "display": item["bill"]["iban"], "source": "qr_bill"})
@@ -85,12 +119,19 @@ def extract_signals(text: str, link: str, ocr_text: str, qr: list[dict], channel
             continue
         foreign_hosts.append(host)
         compact = host.replace("-", "").replace(".", "")
+        plain = _undo_digit_swaps(compact)
         for org_id, words in tokens.items():
-            if any(word in compact for word in words):
+            if any(word in compact or word in plain for word in words):
                 hit("lookalike_domain", host)
                 if org_id not in brands:
                     brands.append(org_id)
                 break
+        else:
+            typo_org = _typo_of_official(host, channels)
+            if typo_org:
+                hit("lookalike_domain", host)
+                if typo_org not in brands:
+                    brands.append(typo_org)
     if brands and foreign_hosts and "lookalike_domain" not in tactics:
         hit("brand_link_mismatch", foreign_hosts[0])
     if brands:
@@ -110,6 +151,15 @@ def extract_signals(text: str, link: str, ocr_text: str, qr: list[dict], channel
                 hit("qr_bill_creditor_mismatch", item["bill"]["creditor"]["name"])
             if not item["bill"]["iban_valid"]:
                 hit("qr_bill_creditor_mismatch", "invalid IBAN in QR-bill")
+            # The code pays another account than the one printed on the paper: a sticker over a real
+            # invoice, or a tampered PDF. Only IBANs with a valid checksum are compared, so an OCR
+            # misreading of the printed IBAN cannot trigger this.
+            bill_iban = item["bill"]["iban"]
+            if bill_iban and item["bill"]["iban_valid"] and printed_ibans and bill_iban not in printed_ibans:
+                hit("qr_bill_iban_mismatch", f"QR code: {bill_iban} / printed: {printed_ibans[0]}")
+            bill_amount = item["bill"].get("amount")
+            if bill_amount is not None and printed_amounts and all(abs(bill_amount - a) > 0.005 for a in printed_amounts):
+                hit("qr_bill_amount_mismatch", f"QR code: {bill_amount:.2f} / text: {printed_amounts[0]:.2f}")
 
     scam_type = "unknown"
     for type_id, terms in config.get("scam_type_keywords", {}).items():

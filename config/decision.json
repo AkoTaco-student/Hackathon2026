@@ -108,6 +108,14 @@
     "family_new_number": {
       "strength": 0.35,
       "reason": "family_new_number"
+    },
+    "qr_bill_iban_mismatch": {
+      "strength": 0.8,
+      "reason": "qr_bill_iban_mismatch"
+    },
+    "qr_bill_amount_mismatch": {
+      "strength": 0.25,
+      "reason": "qr_bill_amount_mismatch"
     }
   },
   "community": {
@@ -512,6 +520,14 @@
     "family_new_number": {
       "en": "Someone claims to be family writing from a new number - call them on their usual number first.",
       "fr": "Quelqu'un prétend être un proche avec un nouveau numéro - appelez-le d'abord sur son numéro habituel."
+    },
+    "qr_bill_iban_mismatch": {
+      "en": "The QR code pays a different bank account than the one printed on the letter.",
+      "fr": "Le code QR paie un autre compte bancaire que celui imprimé sur le courrier."
+    },
+    "qr_bill_amount_mismatch": {
+      "en": "The amount in the QR code is not the amount written in the text.",
+      "fr": "Le montant du code QR n'est pas celui indiqué dans le texte."
     }
   },
   "band_text": {
