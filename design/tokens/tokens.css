@@ -1,0 +1,45 @@
+/* TCS Digital Assistance – member web app design tokens (source of truth: design/README.md) */
+@font-face{font-family:'Roboto Slab';font-weight:500;font-display:swap;src:url(../assets/fonts/roboto-slab-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:'Roboto Slab';font-weight:700;font-display:swap;src:url(../assets/fonts/roboto-slab-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'Nunito Sans';font-weight:400;font-display:swap;src:url(../assets/fonts/nunito-sans-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Nunito Sans';font-weight:600;font-display:swap;src:url(../assets/fonts/nunito-sans-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Nunito Sans';font-weight:700;font-display:swap;src:url(../assets/fonts/nunito-sans-latin-700-normal.woff2) format('woff2')}
+:root{
+  /* brand */
+  --tcs-yellow:#FFEB00;          /* header, primary pills, pins, active pin fill, send button */
+  --ink:#1A1A1A;                 /* all text and pictograms */
+  --text-muted:#5A5A5A;          /* secondary text, meta */
+  --surface:#FFFFFF;             /* screen, cards with border, wave bar */
+  --box:#F3F2EF;                 /* borderless light-grey boxes, input fields, composer buttons */
+  --border:#E4E2DD;              /* 1 px border of white cards */
+  --divider:#E1DFDA;             /* line inside a card */
+  --pin-replaced:#DEDCD7;        /* grey pin chip on a replaced card */
+  /* risk (meaning only) */
+  --risk-low:#BFC3C9;            /* gauge 0–30 % */
+  --risk-mid:#FFEB00;            /* gauge 30–70 % */
+  --risk-high:#DA291C;           /* gauge 70–100 %, alert icons, update dot, hand-stop circle */
+  --risk-new:#D3D5D9;            /* gauge "Can't judge yet" (whole arc) */
+  --alert-low-icon:#7E848C;      /* grey outline triangle */
+  /* help / SOS (TCS assistance button) */
+  --sos-1:#F72E74; --sos-2:#E8135F; --sos-3:#D2054A;
+  --sos-gradient:linear-gradient(135deg,#F72E74 0%,#E8135F 45%,#D2054A 100%);
+  --sos-shadow:0 0 0 6px rgba(247,140,178,.45),0 14px 30px rgba(190,30,85,.30);
+  /* overlays */
+  --scrim-popup:rgba(0,0,0,.30); --scrim-sheet:rgba(0,0,0,.38);
+  /* type */
+  --font-title:'Roboto Slab',Georgia,serif;      /* titles, labels, pins, menu items */
+  --font-body:'Nunito Sans',system-ui,sans-serif; /* body, buttons, fields */
+  --fs-page:24px; --fs-welcome:22px; --fs-card-title:17px; --fs-body:16px; --fs-small:15px; --fs-meta:13px; --fs-tab:12px; --fs-header-title:16px; --fs-header-sub:12px;
+  /* shape */
+  --r-pill:999px; --r-card:16px; --r-bubble:18px; --r-popup:26px; --r-sheet:24px; --r-chip:999px;
+  /* sizes */
+  --header-h:88px;              /* yellow header incl. 40 px status area */
+  --wave-h:52px; --wave-hump-depth:64px; --wave-hump-width:48px;
+  --composer-h:96px; --round-btn:44px; --pill-h:48px; --pill-sm-h:38px;
+  --tab-icon:26px; --tab-icon-help:30px; --alert-icon:28px;
+  /* shadows */
+  --shadow-wave:drop-shadow(0 3px 6px rgba(0,0,0,.11));  /* CSS filter on the whole bar so it follows the hump */
+  --shadow-composer:0 -3px 8px rgba(0,0,0,.07);
+  --shadow-popup:0 14px 30px rgba(0,0,0,.18);
+  --shadow-menu:-10px 0 30px rgba(0,0,0,.18);
+}
