@@ -20,7 +20,7 @@ ApplicationWindow {
         {label: "Desk queue", glyph: "?", hint: "Can't judge yet · disputed"},
         {label: "Campaigns", glyph: "⌁", hint: "Emerging & confirmed"},
         {label: "Learning", glyph: "✎", hint: "Corrections → rules"},
-        {label: "Security", glyph: "⛨", hint: "E2E keys & rejections"}
+        {label: "Security", glyph: "⛨", hint: "Keys, envelopes, rejections"}
     ]
     readonly property bool hubUp: (bridge.connection || {}).hub === "connected"
     readonly property bool streamUp: (bridge.connection || {}).stream === "live"

@@ -14,7 +14,6 @@ import base64
 import concurrent.futures as cf
 import datetime as dt
 import hashlib
-import io
 import json
 import logging
 import secrets
@@ -27,7 +26,7 @@ from typing import Any
 from analysis.channels import Channels
 from analysis.privacy import mask_image, mask_text
 from analysis.signals import extract_signals, merge_llm
-from analysis.vision import read_image
+from analysis.vision import ImageRejected, read_image, to_analysis_png
 from core.config import Settings
 from encryption.evidence_crypto import (EvidenceCryptoError, Recipient, decrypt_with_key, encrypt_bytes,
                                         public_key_raw_b64, read_header)
@@ -163,21 +162,35 @@ class SentinelService:
         if image and image.get("b64"):
             self._progress(sid, report_id, "reading_image")
             raw = base64.b64decode(image["b64"], validate=True)
-            png = _to_png(raw)
+            try:
+                png = to_analysis_png(raw)        # header-checked: decompression bombs are refused here
+            except ImageRejected as exc:
+                png = None
+                image_meta = {"rejected": str(exc)[:160]}
             raw = None  # noqa: F841
-            reading = read_image(png, self.settings.ocr_enabled, self.settings.ocr_languages)
-            self.stats["ocr_available"] = reading.ocr_available if self.settings.ocr_enabled else False
-            ocr_mask = mask_text(reading.ocr_text)
-            if self.threat_analyst and self.settings.ai_send_images:
-                masked_png, masked_regions = mask_image(png, reading.ocr_words)
-            png = None  # noqa: F841 - the decoded image is no longer referenced
-            image_meta = {k: image.get(k) for k in ("codec", "mode", "width", "height", "bytes", "classifier", "encoder")}
-            image_meta.update({"original": image.get("original"), "qr_found": len(reading.qr), "ocr_chars": len(reading.ocr_text),
-                               "masked_regions": masked_regions, "decoded": f"{reading.width}x{reading.height} {reading.format}"})
+            if png:
+                reading = read_image(png, self.settings.ocr_enabled, self.settings.ocr_languages)
+                self.stats["ocr_available"] = reading.ocr_available if self.settings.ocr_enabled else False
+                ocr_mask = mask_text(reading.ocr_text)
+                if self.threat_analyst and self.settings.ai_send_images:
+                    if reading.ocr_words or not reading.ocr_text:
+                        masked_png, masked_regions = mask_image(png, reading.ocr_words)
+                    else:
+                        # text was read on a rotated / flattened page: boxes cannot be masked reliably,
+                        # so the AI gets the masked text only, never an unmasked picture
+                        masked_png = None
+                png = None  # noqa: F841 - the decoded image is no longer referenced
+                image_meta = {k: image.get(k) for k in ("codec", "mode", "width", "height", "bytes", "classifier", "encoder")}
+                image_meta.update({"original": image.get("original"), "qr_found": len(reading.qr), "ocr_chars": len(reading.ocr_text),
+                                   "masked_regions": masked_regions, "decoded": f"{reading.width}x{reading.height} {reading.format}",
+                                   "doc_type": reading.doc_type, "rotation": reading.rotation, "flattened": reading.flattened,
+                                   "ocr_confidence": reading.ocr_confidence, "repairs": reading.repairs[:5],
+                                   "sender": (reading.fields or {}).get("sender"), "reader_notes": reading.notes[:5],
+                                   "image_sent_to_ai": masked_png is not None})
         qr = reading.qr if reading else []
         self._progress(sid, report_id, "checking")
         signals = extract_signals(text_mask.text, link_mask.text, ocr_mask.text if ocr_mask else "", qr, channel,
-                                  self.channels, self.config)
+                                  self.channels, self.config, ocr_confidence=reading.ocr_confidence if reading else None)
         ai_note = None
         if self.threat_analyst:
             self._progress(sid, report_id, "ai")
@@ -186,7 +199,8 @@ class SentinelService:
                 llm = self.threat_analyst.analyse(text_mask.text, link_mask.text, ocr_mask.text if ocr_mask else "",
                                                   _qr_for_ai(qr), channel, masked_png)
                 signals = merge_llm(signals, llm, self.channels, self.config)
-                ai_note = {"intent": llm.get("intent"), "visual_notes": llm.get("visual_notes"), "model": self.settings.ai_vision_model}
+                ai_note = {"intent": llm.get("intent"), "visual_notes": llm.get("visual_notes"), "model": self.settings.ai_vision_model,
+                           "estimate": signals.get("ai_estimate")}
             except (LLMError, ValueError) as exc:
                 self.stats["ai_errors"] += 1
                 ai_note = {"error": str(exc)[:200]}
@@ -416,18 +430,6 @@ def _hash(token: str) -> str:
 def _spki():
     from cryptography.hazmat.primitives import serialization
     return serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo
-
-
-def _to_png(raw: bytes) -> bytes:
-    from PIL import Image, ImageOps
-
-    with Image.open(io.BytesIO(raw)) as image:
-        image = ImageOps.exif_transpose(image).convert("RGB")
-        if max(image.size) > 2400:
-            image.thumbnail((2400, 2400))
-        out = io.BytesIO()
-        image.save(out, format="PNG")
-        return out.getvalue()
 
 
 def _qr_for_ai(qr: list[dict]) -> list[dict]:

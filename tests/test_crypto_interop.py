@@ -13,7 +13,23 @@ from core.config import ROOT
 from encryption.evidence_crypto import Recipient, decrypt_with_key, encrypt_bytes, public_key_raw_b64
 
 NODE = shutil.which("node")
-pytestmark = pytest.mark.skipif(NODE is None, reason="node not installed")
+
+
+def _node_problem() -> str | None:
+    """None if node can run; otherwise why not (missing, or the binary itself crashes, e.g. a broken Homebrew link)."""
+    if NODE is None:
+        return "node not installed"
+    try:
+        probe = subprocess.run([NODE, "--version"], capture_output=True, text=True, timeout=10)
+    except OSError as exc:
+        return f"node cannot start: {exc}"
+    if probe.returncode != 0:
+        return f"node at {NODE} is broken (exit {probe.returncode}): {(probe.stderr or probe.stdout).strip()[:300]}"
+    return None
+
+
+NODE_PROBLEM = _node_problem()
+pytestmark = pytest.mark.skipif(NODE_PROBLEM is not None, reason=NODE_PROBLEM or "")
 
 SCRIPT = """
 import * as c from %s;
@@ -27,7 +43,9 @@ process.stdout.write(JSON.stringify({sealed, member_raw: pair.publicRawB64}));
 
 def run_node(code: str, payload: dict) -> dict:
     out = subprocess.run([NODE, "--input-type=module", "-e", code, json.dumps(payload)], capture_output=True, text=True,
-                         timeout=30, check=True)
+                         timeout=30)
+    if out.returncode != 0:
+        pytest.fail(f"node exited with {out.returncode}\n--- stderr ---\n{out.stderr[-2000:]}", pytrace=False)
     return json.loads(out.stdout)
 
 

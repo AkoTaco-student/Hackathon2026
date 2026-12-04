@@ -127,7 +127,7 @@ function newCard({ text, link, image }) {
     img.src = image.previewUrl; img.hidden = false;
     const codec = $(".codec", node);
     codec.hidden = false;
-    codec.textContent = imageInfo(image.meta) + " · " + (image.consent ? t("consent_on", { days: state.config.retention_days }) : t("consent_off"));
+    codec.textContent = imageInfo(image.meta, image.consent ? image.evidence?.meta : null) + " · " + (image.consent ? t("consent_on", { days: state.config.retention_days }) : t("consent_off"));
   }
   const steps = $(".steps", node);
   for (const s of STEPS) {
@@ -144,10 +144,12 @@ function newCard({ text, link, image }) {
   return card;
 }
 
-function imageInfo(meta) {
-  return t("image_info", { codec: meta.codec === "image/webp" ? "WebP" : "PNG", mode: t(meta.mode),
+function imageInfo(meta, evidenceMeta) {
+  const line = t("image_info", { codec: meta.codec === "image/webp" ? "WebP" : "PNG", mode: t(meta.mode),
     kb: (meta.bytes / 1024).toFixed(0), w: meta.width, h: meta.height })
     + ` (${t("reason_" + (meta.classifier?.reason || "photo"))})`;
+  if (!evidenceMeta) return line;
+  return line + " · " + t("evidence_copy", { mode: t(evidenceMeta.mode), kb: (evidenceMeta.bytes / 1024).toFixed(0) });
 }
 
 function setStep(card, step) {
@@ -329,7 +331,8 @@ async function submit(e) {
     const body = { analysis: await sealForHub(payload), consent };
     if (consent) {
       // Second, independent envelope: only the TCS Desk key can open it. The hub stores it but cannot read it.
-      body.evidence = b64(await seal(image.bytes, [state.recipients.desk], image.meta.codec));
+      const copy = image.evidence || { bytes: image.bytes, meta: image.meta };
+      body.evidence = b64(await seal(copy.bytes, [state.recipients.desk], copy.meta.codec));
     }
     setStep(card, "upload");
     const result = await api("/api/member/reports", { method: "POST", body });
@@ -365,9 +368,9 @@ async function useFile(file) {
   if (file.size > 40 * 1024 * 1024) { alert(t("too_big")); return; }
   clearImage();
   state.image = await prepareImage(file);
-  if (state.image.bytes.length > state.config.max_upload_bytes) { clearImage(); alert(t("too_big")); return; }
+  if (state.image.bytes.length + (state.image.evidence?.bytes.length || 0) > state.config.max_upload_bytes) { clearImage(); alert(t("too_big")); return; }
   $("#previewImg").src = state.image.previewUrl;
-  $("#previewInfo").textContent = imageInfo(state.image.meta);
+  $("#previewInfo").textContent = imageInfo(state.image.meta, state.image.evidence?.meta);
   $("#preview").hidden = false;
 }
 function clearImage() {

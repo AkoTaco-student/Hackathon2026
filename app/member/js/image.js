@@ -1,14 +1,23 @@
 // Image preparation in the browser, before anything is encrypted or sent.
 //
-// 1. Decode with EXIF orientation applied, redraw on a canvas -> all metadata (GPS, device, time) is dropped.
-// 2. Classify on the original pixels: QR code found (BarcodeDetector when available) or text/screenshot-like
-//    -> LOSSLESS WebP (QR modules and small text must survive); otherwise a photo -> LOSSY WebP q80.
-// 3. Encode with libwebp compiled to WebAssembly (vendored @jsquash/webp, see scripts/fetch_vendor.sh).
-//    Fallbacks: canvas WebP for lossy, PNG for lossless (browsers' canvas WebP cannot do true lossless).
-// Mirrors simulation/webp.py so scripted submissions follow the same policy.
+// Two copies with two different goals (simulation/webp.py mirrors this policy):
+//
+//  * ANALYSIS copy - read by OCR / QR on the hub, decrypted in memory only, never stored.
+//    Goal: legibility. Up to 2800 px on the long side (small print on an A4 letter needs it).
+//    Screenshots, QR codes and documents -> LOSSLESS WebP; camera photos -> WebP q92 (near-lossless).
+//  * EVIDENCE copy - only with consent, encrypted to the TCS Desk key and stored for N days.
+//    Goal: size. Up to 1600 px; screenshots/QR lossless, photos lossy q80.
+//
+// Both are re-rendered on a canvas, so EXIF (GPS, device, time) never leaves the device.
+// QR detection (BarcodeDetector) and the classifier run on the original pixels.
+// Encoder: libwebp compiled to WebAssembly (vendored @jsquash/webp, scripts/fetch_vendor.sh);
+// fallbacks: canvas WebP for lossy, PNG for lossless (canvas cannot write lossless WebP).
 
-const MAX_TEXT_SIDE = 1600;
-const MAX_PHOTO_SIDE = 1280;
+export const POLICY = {
+  analysis: { maxSide: 2800, lossyQuality: 92, maxLosslessBytes: 2.5e6 },
+  evidence: { maxSide: 1600, lossyQuality: 80, maxLosslessBytes: 1.2e6 },
+};
+
 let wasmEncoder; // undefined = not tried, null = unavailable
 
 async function loadEncoder() {
@@ -83,26 +92,17 @@ function toBlob(canvas, type, quality) {
   return new Promise((resolve) => canvas.toBlob(resolve, type, quality));
 }
 
-export async function prepareImage(file) {
-  const source = await decode(file);
-  const original = { width: source.width, height: source.height, bytes: file.size, type: file.type || "unknown" };
-  const probe = canvasFor(source, 256);
-  const metrics = classifyPixels(probe.ctx.getImageData(0, 0, probe.w, probe.h).data, probe.w, probe.h);
-  const qr = await detectQr(source);
-  const reason = qr ? "qr" : metrics.kind;
-  const lossless = reason === "qr" || reason === "text";
-  const { canvas, ctx, w, h } = canvasFor(source, lossless ? MAX_TEXT_SIDE : MAX_PHOTO_SIDE);
-  if (source.close) source.close();
-
+async function encodeCopy(source, lossless, spec) {
+  const { canvas, ctx, w, h } = canvasFor(source, spec.maxSide);
   let bytes, codec = "image/webp", encoder;
   const encode = await loadEncoder();
   if (encode) {
     const imageData = ctx.getImageData(0, 0, w, h);
-    const options = lossless ? { lossless: 1, quality: 75, method: 4, exact: 1 } : { quality: 80, method: 4 };
+    const options = lossless ? { lossless: 1, quality: 75, method: 4, exact: 1 } : { quality: spec.lossyQuality, method: 4 };
     bytes = new Uint8Array(await encode(imageData, options));
     encoder = "libwebp-wasm";
   } else if (!lossless) {
-    const blob = await toBlob(canvas, "image/webp", 0.8);
+    const blob = await toBlob(canvas, "image/webp", spec.lossyQuality / 100);
     if (blob && blob.type === "image/webp") { bytes = new Uint8Array(await blob.arrayBuffer()); encoder = "canvas-webp"; }
   }
   if (!bytes) {
@@ -110,11 +110,41 @@ export async function prepareImage(file) {
     const blob = await toBlob(canvas, "image/png");
     bytes = new Uint8Array(await blob.arrayBuffer());
     codec = "image/png"; encoder = "canvas-png";
+    if (bytes.length > spec.maxLosslessBytes) {
+      // a busy image as PNG gets huge: near-lossless WebP keeps text sharp at a fraction of the size
+      const webp = await toBlob(canvas, "image/webp", 0.95);
+      if (webp && webp.type === "image/webp") {
+        bytes = new Uint8Array(await webp.arrayBuffer()); codec = "image/webp"; encoder = "canvas-webp-q95";
+        return { bytes, meta: { codec, mode: "near-lossless", width: w, height: h, bytes: bytes.length, encoder } };
+      }
+    }
   }
-  const previewUrl = URL.createObjectURL(new Blob([bytes], { type: codec }));
+  return { bytes, meta: { codec, mode: lossless ? "lossless" : "lossy", width: w, height: h, bytes: bytes.length, encoder } };
+}
+
+export async function prepareImage(file, { withEvidence = true } = {}) {
+  const source = await decode(file);
+  const original = { width: source.width, height: source.height, bytes: file.size, type: file.type || "unknown" };
+  const probe = canvasFor(source, 256);
+  const metrics = classifyPixels(probe.ctx.getImageData(0, 0, probe.w, probe.h).data, probe.w, probe.h);
+  const qr = await detectQr(source);
+  // Camera files (JPEG/HEIC) are photos even when the page in them looks flat; screenshots are PNG.
+  const cameraFile = /jpe?g|heic|heif/i.test(file.type || file.name || "");
+  const reason = qr ? "qr" : (cameraFile ? "photo" : metrics.kind);
+  const lossless = reason === "qr" || reason === "text";
+  const classifier = { reason, qr_detected: qr, ...metrics };
+
+  // Analysis copy: lossless for screenshots / QR; photos (incl. photos of letters) near-lossless q92.
+  const analysis = await encodeCopy(source, lossless, POLICY.analysis);
+  // Evidence copy: only encoded when the member may consent; smaller, as it is stored.
+  const evidence = withEvidence ? await encodeCopy(source, lossless, POLICY.evidence) : null;
+  if (source.close) source.close();
+
+  const shown = evidence || analysis;
+  const previewUrl = URL.createObjectURL(new Blob([shown.bytes], { type: shown.meta.codec }));
   return {
-    bytes, previewUrl,
-    meta: { codec, mode: lossless ? "lossless" : "lossy", width: w, height: h, bytes: bytes.length,
-            classifier: { reason, qr_detected: qr, ...metrics }, encoder, original },
+    bytes: analysis.bytes, previewUrl,
+    meta: { ...analysis.meta, purpose: "analysis", classifier, original },
+    evidence: evidence ? { bytes: evidence.bytes, meta: { ...evidence.meta, purpose: "evidence", classifier } } : null,
   };
 }

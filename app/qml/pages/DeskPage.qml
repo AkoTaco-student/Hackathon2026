@@ -203,7 +203,33 @@ Item {
                         }
                     }
 
-                    SectionLabel { text: "WHY THE ENGINE DECIDED (THE AI NEVER SETS THE PERCENTAGE)" }
+                    SectionLabel { text: "WHY THE ENGINE DECIDED (AI FIRST, BOUNDED BY RULE EVIDENCE)" }
+                    Text {
+                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
+                        font.pixelSize: 10
+                        color: (page.assess.ai || {}).used ? Theme.cyan : Theme.muted
+                        text: {
+                            const ai = page.assess.ai || {}
+                            if (ai.risk_percent === undefined) return "Rules only (no AI estimate): " + (page.assess.rules_percent || page.assess.risk_percent) + "%"
+                            if (!ai.used) return "AI estimate " + ai.risk_percent + "% ignored (" + (ai.ignored || "") + "); rules " + ai.rules_percent + "%"
+                            return "AI estimate " + ai.risk_percent + "% (confidence " + Math.round(ai.confidence * 100) + "%) · rules " + ai.rules_percent
+                                   + "% · floor " + ai.floor + "% · ceiling " + ai.ceiling + "%" + (ai.bounded_by ? " · held at the " + ai.bounded_by : "")
+                                   + (ai.disagreement >= 45 ? " · large disagreement" : "")
+                        }
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        visible: !!page.rep.image && !!page.rep.image.doc_type
+                        wrapMode: Text.WordWrap
+                        font.pixelSize: 9
+                        color: Theme.faint
+                        text: page.rep.image ? ("Image reader: " + (page.rep.image.doc_type || "") + (page.rep.image.rotation ? ", rotated " + page.rep.image.rotation + "°" : "")
+                              + (page.rep.image.flattened ? ", page flattened" : "") + ", OCR confidence " + (page.rep.image.ocr_confidence === null || page.rep.image.ocr_confidence === undefined ? "—" : page.rep.image.ocr_confidence + "%")
+                              + (page.rep.image.sender ? ", sender \"" + page.rep.image.sender + "\"" : "")
+                              + ((page.rep.image.repairs || []).length ? ", repaired: " + page.rep.image.repairs.join("; ") : "")
+                              + (page.rep.image.image_sent_to_ai === false ? ", image not sent to AI (text only)" : "")) : ""
+                    }
                     Repeater {
                         model: page.assess.contributions || []
                         delegate: RowLayout {
@@ -273,7 +299,7 @@ Item {
                         }
                     }
 
-                    SectionLabel { text: "CONVERSATION WITH THE MEMBER (END-TO-END ENCRYPTED TO THEIR BROWSER)" }
+                    SectionLabel { text: "CONVERSATION WITH THE MEMBER (ENCRYPTED TO THEIR BROWSER KEY)" }
                     Repeater {
                         model: page.rep.messages || []
                         delegate: Rectangle {

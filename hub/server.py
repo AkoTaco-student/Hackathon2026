@@ -1,7 +1,7 @@
 """Swiss Sentinel hub: one process, two HTTP listeners.
 
 * Member listener (default http://localhost:8080): TCS Digital Assistance web app + API.
-  Payloads are end-to-end encrypted at the application layer, so plain HTTP on
+  Payloads are encrypted at the application layer to the hub / Desk keys, so plain HTTP on
   localhost is acceptable for the demo; set SENTINEL_MEMBER_TLS=true to serve HTTPS.
 * Desk listener (default https://localhost:8443): mutual TLS + signed requests.
 

@@ -11,6 +11,7 @@ from typing import Any
 
 from analysis import indicators as ind
 from analysis.channels import Channels
+from analysis.lookalike import check_hosts
 
 STOPWORDS = {
     "en": {"the", "your", "you", "and", "is", "to", "please", "click", "has", "been", "for"},
@@ -19,7 +20,8 @@ STOPWORDS = {
     "it": {"il", "la", "le", "suo", "sua", "lei", "e", "è", "per", "prego", "clicchi", "pacco", "della"},
 }
 TACTICS = ("payment_request", "credential_request", "urgency", "threat", "prize", "secrecy", "remote_access",
-           "gift_card_or_crypto", "unsolicited_refund", "changed_bank_details", "safe_account", "easy_money", "family_new_number")
+           "gift_card_or_crypto", "unsolicited_refund", "changed_bank_details", "safe_account", "easy_money", "family_new_number",
+           "prompt_injection")
 
 
 def detect_language(text: str) -> str:
@@ -37,7 +39,7 @@ def _contains(text: str, terms: list[str]) -> list[str]:
 
 
 def extract_signals(text: str, link: str, ocr_text: str, qr: list[dict], channel: str,
-                    channels: Channels, config: dict[str, Any]) -> dict[str, Any]:
+                    channels: Channels, config: dict[str, Any], ocr_confidence: float | None = None) -> dict[str, Any]:
     lexicon = config.get("lexicon", {})
     corpus = "\n".join(part for part in (text, link, ocr_text) if part)
     qr_text = "\n".join(item.get("payload", "") for item in qr if item.get("kind") in {"url", "text"})
@@ -77,21 +79,20 @@ def extract_signals(text: str, link: str, ocr_text: str, qr: list[dict], channel
         if any(host == s or host.endswith("." + s) for s in lexicon.get("link_shorteners", [])):
             hit("link_shortener", host)
     official_hosts, foreign_hosts = [], []
-    tokens = channels.brand_tokens()
     for host in hosts:
-        owner = channels.owner_of_domain(host)
-        if owner:
-            official_hosts.append(host)
-            continue
-        foreign_hosts.append(host)
-        compact = host.replace("-", "").replace(".", "")
-        for org_id, words in tokens.items():
-            if any(word in compact for word in words):
-                hit("lookalike_domain", host)
-                if org_id not in brands:
-                    brands.append(org_id)
-                break
-    if brands and foreign_hosts and "lookalike_domain" not in tactics:
+        (official_hosts if channels.owner_of_domain(host) else foreign_hosts).append(host)
+    # hosts seen only in OCR text may be reading errors ('post.ch' photographed -> 'p0st.ch')
+    typed_hosts = {i["value"] for i in ind.extract("\n".join(p for p in (text, link, qr_text) if p)) if i["type"] == "domain"}
+    typed_hosts |= {ind.normalise_host(q["payload"]) for q in qr if q["kind"] == "url"}
+    ocr_only = {h for h in foreign_hosts if h not in typed_hosts}
+    lookalikes = check_hosts(foreign_hosts, channels, ocr_only)
+    for item in lookalikes:
+        uncertain = item.from_ocr and item.kind in {"homoglyph", "typo"}
+        hit("lookalike_domain_ocr" if uncertain else "lookalike_domain",
+            f"{item.host} ({item.kind.replace('_', ' ')} of {item.official})" if item.official else item.host)
+        if item.org_id not in brands:
+            brands.append(item.org_id)
+    if brands and foreign_hosts and not {"lookalike_domain", "lookalike_domain_ocr"} & set(tactics):
         hit("brand_link_mismatch", foreign_hosts[0])
     if brands:
         hit("impersonation", ", ".join(brands))
@@ -134,6 +135,9 @@ def extract_signals(text: str, link: str, ocr_text: str, qr: list[dict], channel
         "amounts": [{"amount": a, "currency": c} for a, c in amounts[:5]],
         "qr": qr,
         "text_chars": len(corpus.strip()),
+        "ocr_confidence": ocr_confidence,
+        "lookalikes": [{"host": i.host, "org": i.org_id, "kind": i.kind, "official": i.official, "detail": i.detail,
+                        "from_ocr": i.from_ocr} for i in lookalikes],
         "intent": None,
         "llm_used": False,
     }
@@ -169,6 +173,14 @@ def merge_llm(signals: dict[str, Any], llm: dict[str, Any], channels: Channels, 
                 existing.add((found["type"], found["value"]))
     if llm.get("intent"):
         signals["intent"] = str(llm["intent"])[:200]
+    try:
+        risk = int(round(float(llm.get("risk_percent"))))
+        confidence = float(llm.get("confidence", 0.5))
+    except (TypeError, ValueError):
+        risk, confidence = None, 0.0
+    if risk is not None and 0 <= risk <= 100:
+        signals["ai_estimate"] = {"risk_percent": risk, "confidence": max(0.0, min(1.0, confidence)),
+                                  "rationale": str(llm.get("rationale", ""))[:240], "scam_type": llm.get("scam_type")}
     if signals["language"] == "unknown" and llm.get("language") in {"en", "fr", "de", "it"}:
         signals["language"] = llm["language"]
     signals["llm_used"] = True

@@ -1,8 +1,11 @@
-"""Adaptive WebP policy (mirror of app/member/js/image.js).
+"""Image policy for member submissions (mirror of app/member/js/image.js).
 
-* QR code found, or screenshot/text-like image  -> LOSSLESS WebP (QR modules and small text survive)
-* photo-like image without QR                    -> LOSSY WebP q80
-QR detection and the decision happen on the original pixels, before any compression.
+Two copies, two goals:
+* analysis copy (OCR/QR on the hub, never stored): up to 2800 px; screenshots / QR -> LOSSLESS WebP,
+  camera photos (incl. photos of letters) -> WebP q92.
+* evidence copy (consent only, stored for N days): up to 1600 px; screenshots / QR lossless, photos q80.
+QR detection and the classifier run on the original pixels, before any compression.
+``encode_adaptive`` is the v2 single-copy policy, kept for comparison (scripts/eval_ocr.py --policy v2).
 """
 from __future__ import annotations
 
@@ -13,6 +16,8 @@ from PIL import Image, ImageOps
 
 MAX_TEXT_SIDE = 1600
 MAX_PHOTO_SIDE = 1280
+ANALYSIS = {"max_side": 2800, "lossy_quality": 92}
+EVIDENCE = {"max_side": 1600, "lossy_quality": 80}
 
 
 @dataclass
@@ -74,3 +79,34 @@ def encode_adaptive(raw: bytes) -> Encoded:
         image.save(out, format="WEBP", quality=80, method=4)
     original.update(metrics)
     return Encoded(out.getvalue(), "lossless" if lossless else "lossy", reason, image.width, image.height, original)
+
+
+def _encode(raw: bytes, spec: dict) -> Encoded:
+    with Image.open(io.BytesIO(raw)) as source:
+        camera_file = (source.format or "").upper() in {"JPEG", "MPO", "HEIF"}
+        source = ImageOps.exif_transpose(source)
+        original = {"width": source.width, "height": source.height, "bytes": len(raw), "type": (source.format or "").lower()}
+        image = source.convert("RGB")
+    qr = has_qr(image)
+    kind, metrics = classify(image)
+    reason = "qr" if qr else ("photo" if camera_file else kind)     # camera files are photos, screenshots are PNG
+    lossless = reason in {"qr", "text"}
+    if max(image.size) > spec["max_side"]:
+        image.thumbnail((spec["max_side"], spec["max_side"]), Image.LANCZOS)
+    out = io.BytesIO()
+    if lossless:
+        image.save(out, format="WEBP", lossless=True, method=4)
+    else:
+        image.save(out, format="WEBP", quality=spec["lossy_quality"], method=4)
+    original.update(metrics)
+    return Encoded(out.getvalue(), "lossless" if lossless else "lossy", reason, image.width, image.height, original)
+
+
+def encode_for_analysis(raw: bytes) -> Encoded:
+    """The copy the hub reads (OCR, QR). Legibility first; decrypted in memory only."""
+    return _encode(raw, ANALYSIS)
+
+
+def encode_for_evidence(raw: bytes) -> Encoded:
+    """The copy stored for TCS experts (consent only). Size first."""
+    return _encode(raw, EVIDENCE)

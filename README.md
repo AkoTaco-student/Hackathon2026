@@ -38,8 +38,9 @@ To run the demo, go to the Desk's **Overview** page and press **▶ Start**. You
 | `scripts/member.sh [--url]` | Opens the member app, starting the hub first if needed |
 | `scripts/sentinel.sh scenario [--speed N] [--manual-expert]` | Sends 30 multilingual member reports through the real member API |
 | `scripts/sentinel.sh evaluate` | Offline evaluation of the engine on the scenario (no servers needed) |
+| `python scripts/eval_ocr.py` | Field accuracy of the image reader on degraded synthetic photos and screenshots |
 | `scripts/sentinel.sh attack` | Replay, tamper, wrong-key and rogue-certificate attempts. All 11 must be refused |
-| `python -m pytest -q` | Runs 39 tests, including Python↔browser crypto interop and HTTP end-to-end |
+| `python -m pytest -q` | Runs 76 tests, including Python↔browser crypto interop, HTTP end-to-end and the AI-first bounds |
 | `scripts/fetch_vendor.sh` | Vendors the libwebp WebAssembly encoder for the browser (needs npm, run once) |
 
 ## How it works
@@ -56,8 +57,8 @@ seal evidence → Desk key ────┴─evidence─▶│ rules + community
 ◀── sealed to session key ── SSE ────────│ campaigns · reputation · rules · rescoring                         
 ```
 
-* **Transport is HTTP, not MQTT.** The member API is public; its content is end-to-end encrypted at the application layer. The Desk API needs a client certificate issued by the hackathon CA plus an ECDSA signature on every request.
-* **The percentage comes from a transparent engine**, never from the LLM. See `config/decision.json`, which contains:
+* **Transport is HTTP, not MQTT.** The member API is public; payloads are encrypted in the browser at the application layer (to the hub's analysis key, and the consented image copy end to end to the TCS Desk key). The Desk API needs a client certificate issued by the hackathon CA plus an ECDSA signature on every request.
+* **The AI judges first; the rules bound it.** With a key, Apertus gives the first estimate; rule evidence sets a floor a scam message cannot talk it below. Without a key, the transparent rules engine decides alone. See `config/decision.json`, which contains:
   * signal strengths
   * community weights
   * NEW rules

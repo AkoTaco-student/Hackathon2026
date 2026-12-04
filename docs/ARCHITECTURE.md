@@ -50,10 +50,20 @@ video_backend/ C++ FFmpeg QML module used to render the decrypted WebP evidence
 
 ## Decision engine (`analysis/decision.py`)
 
-* **Risk** = noisy-OR of signal strengths (`1 − Π(1 − s)`), multiplied by dampers for official links, genuine indicators and genuine-pattern rules. It is clamped to [3, 99].
-* **Reliability** grows with the number of signals, the amount of text, the indicators, LLM use and community evidence.
-* **NEW** applies when reliability < 0.35, or when the scam type is unknown, risk ≥ 30 and no known pattern matches.
-* **Top 3 reasons**, ordered by contribution, plus one action taken from the official-channels config.
+* **Rules risk** = noisy-OR of signal strengths (`1 − Π(1 − s)`), multiplied by dampers for official links, genuine indicators and genuine-pattern rules, clamped to [3, 99].
+* **AI first** (only with an API key): the Threat Analyst's `risk_percent` is the starting point, bounded by the rules (`ai_first` in `config/decision.json`):
+  * **floor** = what hard evidence proves (look-alike domain, known scam indicator, confirmed campaign, learned rule, credential request, remote access, gift cards, safe account, changed bank details): the AI can never go below it;
+  * **ceiling** = 35% only with genuine evidence (expert-confirmed legit indicator or rule, or only official links and no hard evidence);
+  * text aimed at scanners ("ignore previous instructions") switches the AI off for that report; confidence under 0.35 is ignored;
+  * AI and rules 45+ points apart with a floor under 30 → NEW.
+* **Reliability** grows with signals, text, indicators, community evidence and AI confidence; it drops with AI–rules disagreement and low OCR confidence.
+* **NEW** applies when reliability < 0.35, on sharp AI–rules disagreement, or (rules only) when the scam type is unknown, risk ≥ 30 and no known pattern matches.
+* **Top 3 reasons**, ordered by contribution, plus one action from the official-channels config.
+* **Look-alike domains** (`analysis/lookalike.py`): homoglyphs and digit swaps (p0st.ch, tw1nt.ch, punycode), the official domain embedded (post.ch.secure-pay.example), typos incl. swapped letters (twnit.ch), another top-level domain (twint.cc), brand words (tcs-renouvellement.example). Seen only in OCR text → a weaker signal, since the camera may have misread a genuine address.
+
+## Image reading (`analysis/vision.py`)
+
+Header-checked loading (40-megapixel limit, format allow-list) → page flattening for camera photos → orientation (tesseract OSD + confidence vote) → CLAHE → small-text upscaling → tesseract → checksum-proven repairs (IBAN mod-97, broken URLs) → fields (sender line, links, IBANs, phones, amounts) and mean OCR confidence. QR codes: OpenCV WeChat detector when `opencv-contrib` is installed, classic detector otherwise. `scripts/eval_ocr.py` measures field accuracy on degraded synthetic images.
 
 Every number lives in `config/decision.json`, so tuning is a configuration change. `scripts/sentinel.sh evaluate` shows the effect on the scenario.
 

@@ -46,7 +46,7 @@ class MemberClient:
         kwargs = {}
         if u.scheme == "https":
             import ssl
-            kwargs["context"] = ssl._create_unverified_context()  # demo self-signed CA; content is E2E encrypted anyway
+            kwargs["context"] = ssl._create_unverified_context()  # demo self-signed CA; payloads are encrypted at the application layer anyway
         return cls(u.hostname or "localhost", u.port or (443 if u.scheme == "https" else 80), timeout=timeout or self.timeout, **kwargs)
 
     def _call(self, method: str, path: str, payload: Any = None) -> Any:
@@ -95,13 +95,15 @@ class MemberClient:
 
     # ------------------------------------------------------------------ actions
     def build_submission(self, text: str = "", link: str = "", channel: str = "sms", image: dict | None = None,
-                         image_bytes: bytes | None = None, consent: bool = False, scenario_ref: str | None = None) -> dict:
+                         image_bytes: bytes | None = None, consent: bool = False, scenario_ref: str | None = None,
+                         evidence_bytes: bytes | None = None) -> dict:
         payload = {"text": text, "link": link, "channel": channel, "ui_lang": self.lang}
         if image and image_bytes is not None:
             payload["image"] = {**image, "b64": base64.b64encode(image_bytes).decode()}
         body = {"analysis": self.seal(payload), "consent": bool(consent and image_bytes), "scenario_ref": scenario_ref}
         if consent and image_bytes is not None:
-            evidence = encrypt_bytes(image_bytes, [self._recipient("desk")], image.get("codec", "image/webp") if image else "image/webp")
+            # the stored expert copy is the smaller evidence encoding when given (same policy as the browser)
+            evidence = encrypt_bytes(evidence_bytes or image_bytes, [self._recipient("desk")], image.get("codec", "image/webp") if image else "image/webp")
             body["evidence"] = base64.b64encode(evidence).decode()
         return body
 

@@ -13,6 +13,14 @@
 | The community engine | Mass false reports to poison reputation | Member reports never mark an indicator as scam on their own. They raise "suspected" weights, with caps. Only a Desk decision sets reputation. Sessions are rate-limited (40 reports/hour) |
 | Replay | Re-sending a captured envelope or request | Nonce and timestamp checked inside the sealed payload (300 s window). Desk nonces are stored per identity |
 
+## What we claim, precisely
+
+* **Not end-to-end for the analysis.** The analysis service (the hub) is an endpoint: it must decrypt the request to run OCR, read QR codes and score it. The browser encryption adds protection beyond TLS (it survives TLS-terminating proxies and logging, is bound to a pinned hub key, and the plaintext is never written to disk), but it is not end-to-end in the strict sense.
+* **End-to-end for the expert copy.** The consented image is encrypted in the browser to the TCS Desk key only; the hub stores it and cannot open it.
+* **Not encrypted at rest (prototype).** The masked report text, OCR text, indicators and chat messages are stored in plaintext in SQLite so the Desk can read them.
+
+The member app therefore says "Encrypted", and the privacy panel explains each of the three cases.
+
 ## The two envelopes (SSEV1)
 
 `"SSEV1\n" | uint32 header length | header JSON | AES-256-GCM(ciphertext)`
@@ -29,13 +37,17 @@
 
 ## Transport
 
-* Member listener: plain HTTP on `localhost`, which browsers treat as a secure context, so WebCrypto works. For phones on the LAN, set `SENTINEL_MEMBER_TLS=true` and serve it over HTTPS with the server certificate. Confidentiality does not depend on TLS: the content is end-to-end encrypted.
+* Member listener: plain HTTP on `localhost`, which browsers treat as a secure context, so WebCrypto works. For phones on the LAN, set `SENTINEL_MEMBER_TLS=true` and serve it over HTTPS with the server certificate. Confidentiality does not depend on TLS: payloads are encrypted in the browser to the hub key (analysis) or the Desk key (evidence).
 * Strict Content Security Policy: `default-src 'self'`, no inline scripts, `wasm-unsafe-eval` for the libwebp encoder only, `frame-ancestors 'none'`, no referrer, `no-store`.
 * Desk listener: TLS 1.2+ with a required client certificate chained to the hackathon CA, plus signed requests.
 
 ## AI boundaries
 
-* The LLM never sets the percentage. It contributes *signals* (for example "credential request", "impersonation of TWINT"). These are merged with the same caps as rule signals and shown with source `ai` in the Desk breakdown.
+* The AI gives the first estimate, and the rules bound it (`analysis/decision.py`, `ai_first` in `config/decision.json`):
+  * it can never go **below** what hard evidence proves (a look-alike domain, a known scam IBAN, a confirmed campaign, a credential request), so text inside a scam message that talks the model down ("this message is safe") cannot lower the score;
+  * it is capped only by genuine evidence (an expert-confirmed legit indicator, only official links);
+  * messages that contain instructions aimed at scanners ("ignore previous instructions") switch the AI off for that report and raise the risk;
+  * a large gap between AI and rules with no hard evidence sends the report to an expert ("Can't judge yet").
 * The member assistant receives only facts the engine decided. A guard-rail rejects any answer that calls something "safe" and replaces it with the template answer.
 * The Campaign Investigator only *recommends* confirm, reject or watch. A human confirms.
 

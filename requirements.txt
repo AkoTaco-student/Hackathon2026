@@ -7,6 +7,8 @@ pydantic>=2.8,<3.0
 # Image pipeline (in-memory): decoding, WebP, QR codes / Swiss QR-bill, masking
 Pillow>=10.3
 opencv-python-headless>=4.9
+# Optional, better QR reading on photos (WeChat detector): replace the line above with
+# opencv-contrib-python-headless>=4.9   (pip uninstall opencv-python-headless first; never install both)
 numpy>=1.26
 # OCR uses the tesseract binary (brew install tesseract tesseract-lang); no Python package needed
 

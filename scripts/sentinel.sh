@@ -1,5 +1,3 @@
-Sentinel
- · SH
 #!/usr/bin/env bash
 # Swiss Sentinel – TCS backend (hub + TCS Intelligence Desk).
 #   scripts/sentinel.sh up            hub in the background, TCS Intelligence Desk in front
@@ -19,7 +17,7 @@ PY="${PYTHON:-$ROOT/.venv/bin/python}"
 [[ -x "$PY" ]] || PY="$(command -v python3)"
 RUN="$ROOT/var/run"; LOGS="$ROOT/var/logs"
 mkdir -p "$RUN" "$LOGS"
- 
+
 running() { [[ -f "$RUN/hub.pid" ]] && kill -0 "$(cat "$RUN/hub.pid")" 2>/dev/null; }
 require_pki() {
   [[ -f certificates/issued/tcs-desk/cert.pem && -f certificates/issued/sentinel-hub/cert.pem ]] || "$PY" scripts/pki.py bootstrap
@@ -47,7 +45,7 @@ start_hub() {
   echo "  hub started (pid $(cat "$RUN/hub.pid"), log var/logs/hub.log)"
   echo "  member app:  $(member_url)"
 }
- 
+
 case "${1:-up}" in
   up)
     echo "Starting Swiss Sentinel (TCS backend)"

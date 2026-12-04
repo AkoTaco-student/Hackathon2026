@@ -8,7 +8,7 @@
 | Time | What you show | Criterion |
 |---|---|---|
 | 0:00 | The member app: drop the SMS screenshot (or paste the text). You see the steps live: encrypting on your device → masking personal data → reading the image and QR codes → checking against known scams. The meter reads **"Very likely a scam"**, with three reasons, one action and the official channel | Working submission → assessment (30 %) |
-| 0:30 | Click 🔒 *End-to-end encrypted*. Explain the two envelopes and the key fingerprints. Point out "Image deleted after the check" vs. the consent toggle | Privacy & security (15 %) |
+| 0:30 | Click 🔒 *Encrypted*. Explain the two envelopes and say plainly: the analysis service must read the content to check it (in RAM, masked, image never stored); the expert copy is end-to-end (the server cannot open it). Point out "Image deleted after the check" vs. the consent toggle | Privacy & security (15 %) |
 | 0:45 | Desk → **▶ ×3**. The customs-fee wave arrives in FR / DE / IT. It becomes **Emerging** after two reports | Community (20 %) |
 | 1:05 | Campaigns → **Confirm campaign & alert members**. Back in the member app, a yellow banner appears: *"Scam campaign confirmed"*. The next report with the same domain goes straight to 99 % with *"matches a campaign confirmed by TCS"* | Community loop (20 %) |
 | 1:30 | Desk queue → *Can't judge yet*: the job scam has **no needle**. On the member side: "a TCS expert checks it". Mark it as a **Scam** with a reply. The member sees the expert badge and the reply. The German report with the same phone number then lands on "Very likely" with *"already confirmed as a scam by TCS experts"* | Uncertainty (25 %) + community |

@@ -1,3 +1,14 @@
+# v3 (4 Dec 2026): AI-first scoring, image reader, two image copies
+
+* **AI first, bounded by rules** (`analysis/decision.py`, `config/decision.json` → `ai_first`): the Threat Analyst returns a risk estimate and confidence; rule evidence sets a floor it cannot go below and, only with genuine evidence, a ceiling. Prompt-injection text switches the AI off for that report; sharp AI–rules disagreement goes to an expert. No key: rules only, as before.
+* **Look-alike domains** (`analysis/lookalike.py`): homoglyphs/digit swaps, embedded official domains, typos with transpositions, TLD swaps, brand words; OCR-only hits weighed lower.
+* **Image reader v3** (`analysis/vision.py`): decompression-bomb guard, page flattening, orientation, contrast, small-text upscaling, IBAN/URL repair, sender line, OCR confidence. Synthetic field accuracy 31/52 → 50/52 (`scripts/eval_ocr.py`, `simulation/degrade.py`).
+* **Two image copies** (`app/member/js/image.js`, `simulation/webp.py`): a sharp analysis copy (≤2800 px, never stored) and a smaller evidence copy (≤1600 px, consent only). Camera files count as photos; oversized PNG fallbacks switch to near-lossless WebP.
+* **Desk**: the report page shows AI estimate vs rules, floor/ceiling, and the image reader's findings.
+* **Wording**: "Encrypted" instead of "End-to-end encrypted"; only the expert copy is called end to end.
+* **Launcher**: `scripts/sentinel.sh` detects a stale or foreign hub on the ports; new `start` command.
+* Tests: 76 (AI-first bounds, look-alikes, bomb guard, repairs, sideways letter photo, fake-Apertus through the service).
+
 # v2 (1 Dec 2026): TCS scam check
 
 Moves from the SME early-warning prototype to TCS Digital Assistance (member app) plus the TCS Intelligence Desk (the existing QML dashboard, reworked).

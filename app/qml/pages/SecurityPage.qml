@@ -21,7 +21,7 @@ Item {
             Panel {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 330
-                title: "End-to-end encryption"
+                title: "Encryption: who can read what"
                 subtitle: "Two independent envelopes per submission (SSEV1: ECDH-ES P-256 + HKDF-SHA256 + AES-256-GCM)"
                 ColumnLayout {
                     anchors.fill: parent

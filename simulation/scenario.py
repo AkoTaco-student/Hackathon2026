@@ -9,7 +9,7 @@ from typing import Any
 
 from core.config import ROOT
 from simulation.media import render
-from simulation.webp import encode_adaptive
+from simulation.webp import encode_for_analysis, encode_for_evidence
 
 DEFAULT_SCENARIO = ROOT / "scenarios" / "tcs_member_reports.json"
 REPORT_KINDS = {"report"}
@@ -19,9 +19,11 @@ MEMBER_KINDS = {"member_feedback", "member_message"}
 
 @dataclass
 class PreparedImage:
-    data: bytes
+    data: bytes                 # analysis copy (sent to the hub key, never stored)
     meta: dict[str, Any]
     png: bytes
+    evidence: bytes = b""       # evidence copy (sent to the TCS Desk key, stored only with consent)
+    evidence_meta: dict[str, Any] | None = None
 
 
 def load(path: Path | str | None = None) -> dict[str, Any]:
@@ -48,13 +50,16 @@ def prepare_image(step: dict[str, Any], when: datetime | None = None) -> Prepare
     if not step.get("media"):
         return None
     png = render(step["media"], when or datetime.now())
-    encoded = encode_adaptive(png)
+    encoded = encode_for_analysis(png)
+    evidence = encode_for_evidence(png)
     meta = {"codec": "image/webp", "mode": encoded.mode, "width": encoded.width, "height": encoded.height,
-            "bytes": len(encoded.data), "encoder": "pillow-libwebp (scenario)",
+            "bytes": len(encoded.data), "encoder": "pillow-libwebp (scenario)", "purpose": "analysis",
             "classifier": {"reason": encoded.reason, "qr_detected": encoded.reason == "qr",
                            "colours": encoded.original.get("colours"), "flat_ratio": encoded.original.get("flat_ratio")},
             "original": {k: encoded.original.get(k) for k in ("width", "height", "bytes", "type")}}
-    return PreparedImage(encoded.data, meta, png)
+    evidence_meta = {"codec": "image/webp", "mode": evidence.mode, "width": evidence.width, "height": evidence.height,
+                     "bytes": len(evidence.data), "purpose": "evidence"}
+    return PreparedImage(encoded.data, meta, png, evidence.data, evidence_meta)
 
 
 def reply_text(step: dict[str, Any], lang: str) -> str | None:

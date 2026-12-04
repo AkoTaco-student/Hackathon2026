@@ -1,9 +1,14 @@
-"""Decision engine: signals + community knowledge → TCS scam meter.
+"""Decision engine: signals + community knowledge (+ the AI's estimate) → TCS scam meter.
 
-* risk      = noisy-OR of contribution strengths (config/decision.json)
-* reliability = how much evidence the judgement rests on (0..1)
-* band      = no_indications | suspicious | very_likely_scam | new
-* the meter never says "safe"; NEW shows no needle and routes to an expert
+* rules risk  = noisy-OR of contribution strengths (config/decision.json), times dampers
+* AI first    = with an AI estimate (signals["ai_estimate"]), the AI's percentage is the starting point,
+                bounded by the rules: it can never go BELOW what hard evidence proves (floor: look-alike
+                domain, known scam IBAN, confirmed campaign, credential request ...), and is capped only by
+                genuine evidence (expert-confirmed legit indicator, only official links). Text inside the
+                message cannot lower the score: that is the prompt-injection defence.
+* disagreement = AI and rules far apart with no hard evidence -> "Can't judge yet", an expert decides
+* reliability = how much evidence the judgement rests on (0..1); low OCR confidence lowers it
+* band        = no_indications | suspicious | very_likely_scam | new; the meter never says "safe"
 """
 from __future__ import annotations
 
@@ -62,6 +67,17 @@ def _text(config: dict, key: str, lang: str, **params: Any) -> str:
         return template
 
 
+def _noisy_or(strengths: list[float]) -> float:
+    risk = 1.0
+    for strength in strengths:
+        risk *= 1.0 - max(0.0, min(0.99, strength))
+    return 1.0 - risk
+
+
+def _is_hard(key: str, cfg: dict[str, Any]) -> bool:
+    return key in set(cfg.get("hard_signals", [])) or any(key.startswith(p) for p in cfg.get("hard_prefixes", []))
+
+
 def decide(signals: dict[str, Any], fp: dict[str, Any], community: dict[str, Any], config: dict[str, Any],
            channels: Channels, lang: str = "en") -> dict[str, Any]:
     lang = lang if lang in {"en", "fr"} else "en"
@@ -100,26 +116,61 @@ def decide(signals: dict[str, Any], fp: dict[str, Any], community: dict[str, Any
                                   "reason": "learned_pattern", "evidence": rule.get("pattern", ""), "source": "expert",
                                   "params": {}})
 
-    risk = 1.0
-    for item in contributions:
-        risk *= 1.0 - max(0.0, min(0.99, item["strength"]))
-    risk = 1.0 - risk
+    risk = _noisy_or([c["strength"] for c in contributions])
     dampers = []
     if community.get("legit_indicators"):
         dampers.append(("legit_indicator", comm.get("legit_indicator_damping", 0.5)))
-    if signals.get("official_hosts") and not any(c["key"] in {"lookalike_domain", "brand_link_mismatch"} for c in contributions):
+    lookalike_keys = {"lookalike_domain", "lookalike_domain_ocr", "brand_link_mismatch"}
+    if signals.get("official_hosts") and not any(c["key"] in lookalike_keys for c in contributions):
         dampers.append(("official_link", comm.get("official_domain_damping", 0.7)))
     for rule in community.get("learned_rules", []):
         if rule.get("label") == "legit":
             dampers.append((f"learned:{rule['rule_id']}", float(rule.get("damping", 0.5))))
+    damping = 1.0
     for _name, factor in dampers:
-        risk *= factor
+        damping *= factor
     floor = float(config.get("floor_percent", 3))
-    percent = int(round(max(floor, min(99.0, risk * 100))))
+    rules_percent = int(round(max(floor, min(99.0, risk * damping * 100))))
+
+    # ---- AI first, bounded by the rules -------------------------------------------------------
+    ai_cfg = config.get("ai_first", {})
+    estimate = signals.get("ai_estimate") or {}
+    hard = [c for c in contributions if _is_hard(c["key"], ai_cfg)]
+    hard_floor = int(round(min(99.0, _noisy_or([c["strength"] for c in hard]) * damping * 100))) if hard else 0
+    genuine_evidence = bool(community.get("legit_indicators")) or any(r.get("label") == "legit" for r in community.get("learned_rules", [])) \
+        or (signals.get("official_hosts") and not hard and not any(c["key"] in lookalike_keys for c in contributions))
+    ceiling = int(ai_cfg.get("ceiling_with_genuine_evidence", 35)) if genuine_evidence else 99
+    ai_info: dict[str, Any] = {"used": False}
+    percent = rules_percent
+    disagreement = 0
+    if estimate and ai_cfg.get("enabled", True):
+        ai_risk = int(max(0, min(100, estimate.get("risk_percent", 0))))
+        ai_conf = float(max(0.0, min(1.0, estimate.get("confidence", 0))))
+        ai_info = {"used": False, "risk_percent": ai_risk, "confidence": ai_conf, "rules_percent": rules_percent,
+                   "floor": hard_floor, "ceiling": ceiling, "bounded_by": None}
+        if any(t["name"] == "prompt_injection" for t in signals.get("tactics", [])):
+            ai_info["ignored"] = "the message contains instructions aimed at automated checkers"
+        elif ai_conf < float(ai_cfg.get("min_confidence", 0.35)):
+            ai_info["ignored"] = "AI confidence too low"
+        else:
+            bounded = min(max(ai_risk, hard_floor), max(hard_floor, ceiling))
+            ai_info["bounded_by"] = "floor" if ai_risk < hard_floor else ("ceiling" if ai_risk > bounded else None)
+            ai_info["used"] = True
+            percent = int(round(max(floor, min(99.0, bounded))))
+            disagreement = abs(ai_risk - rules_percent)
+            ai_info["disagreement"] = disagreement
+            kind = channels.scam_type_label(fp.get("scam_type", "unknown"), lang) if fp.get("scam_type") != "unknown" else (
+                "arnaque" if lang == "fr" else "scam")
+            contributions.append({"key": "ai_assessment", "strength": ai_risk / 100, "reason": "ai_pattern",
+                                  "evidence": f"AI {ai_risk}% (confidence {ai_conf:.2f}); rules {rules_percent}%",
+                                  "source": "ai", "params": {"kind": kind}})
+    if not ai_info["used"]:
+        percent = rules_percent
 
     rel_cfg = config.get("reliability", {})
     reliability = rel_cfg.get("base", 0.15)
-    reliability += rel_cfg.get("per_signal", 0.08) * min(4, len(contributions))
+    rule_items = [c for c in contributions if c["key"] != "ai_assessment"]
+    reliability += rel_cfg.get("per_signal", 0.08) * min(4, len(rule_items))
     reliability += rel_cfg.get("text_weight", 0.25) * min(1.0, signals.get("text_chars", 0) / max(1, rel_cfg.get("text_chars_full", 160)))
     if fp.get("indicator_keys"):
         reliability += rel_cfg.get("indicator_bonus", 0.1)
@@ -127,15 +178,26 @@ def decide(signals: dict[str, Any], fp: dict[str, Any], community: dict[str, Any
         reliability += rel_cfg.get("llm_bonus", 0.1)
     if any(c["source"] in {"community", "expert"} for c in contributions):
         reliability += rel_cfg.get("community_bonus", 0.2)
-    reliability = round(min(rel_cfg.get("max", 0.97), reliability), 2)
+    if ai_info["used"]:
+        reliability += ai_cfg.get("reliability_ai_weight", 0.3) * ai_info["confidence"]
+        reliability -= ai_cfg.get("reliability_disagreement_penalty", 0.004) * disagreement
+    ocr_conf = signals.get("ocr_confidence")
+    low_ocr = ocr_conf is not None and ocr_conf < ai_cfg.get("low_ocr_confidence", 60) and signals.get("text_chars", 0) < 400
+    if low_ocr:
+        reliability -= ai_cfg.get("low_ocr_penalty", 0.15)
+    reliability = round(max(0.0, min(rel_cfg.get("max", 0.97), reliability)), 2)
 
     band = next((b["id"] for b in config.get("bands", []) if b["min"] <= percent < b["max"]), "suspicious")
     new_cfg = config.get("new_rules", {})
     known_pattern = bool(campaign or community.get("known_scam_indicators") or community.get("learned_rules"))
     new_reason = None
-    if reliability < new_cfg.get("min_reliability", 0.35):
-        new_reason = "too_little"
-    elif fp.get("scam_type") == "unknown" and percent >= new_cfg.get("unknown_type_min_risk", 30) and not known_pattern and band != "very_likely_scam":
+    if ai_info["used"] and disagreement >= ai_cfg.get("disagreement_new", 45) and hard_floor < 30 \
+            and not (campaign and campaign.get("level") == "confirmed"):
+        new_reason = "ai_rules_disagree"
+    elif reliability < new_cfg.get("min_reliability", 0.35):
+        new_reason = "unreadable_image" if low_ocr else "too_little"
+    elif not ai_info["used"] and fp.get("scam_type") == "unknown" and percent >= new_cfg.get("unknown_type_min_risk", 30) \
+            and not known_pattern and band != "very_likely_scam":
         new_reason = "unknown_pattern"
     if new_reason:
         band = "new"
@@ -160,7 +222,7 @@ def decide(signals: dict[str, Any], fp: dict[str, Any], community: dict[str, Any
     specific = channels.recommended_action(brand, lang) if band != "new" else None
     action_template = band_text.get("action", {}).get(lang) or band_text.get("action", {}).get("en", "")
     return {
-        "engine": "decision-v1",
+        "engine": "decision-v2-ai-first" if ai_info["used"] else "decision-v2-rules",
         "risk_percent": percent,
         "show_needle": band != "new",
         "band": band,
@@ -173,6 +235,8 @@ def decide(signals: dict[str, Any], fp: dict[str, Any], community: dict[str, Any
         "needs_expert": band == "new",
         "contributions": [{k: v for k, v in c.items() if k != "params"} for c in ranked],
         "dampers": [{"name": name, "factor": factor} for name, factor in dampers],
+        "rules_percent": rules_percent,
+        "ai": ai_info,
         "language": lang,
     }
 

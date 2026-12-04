@@ -104,7 +104,8 @@ def main() -> int:
                     image = prepare_image(step)
                     rid = client.submit(text=step.get("text", ""), link=step.get("link", ""), channel=step["channel"],
                                         image=image.meta if image else None, image_bytes=image.data if image else None,
-                                        consent=step.get("consent", False), scenario_ref=step["ref"])
+                                        consent=step.get("consent", False), scenario_ref=step["ref"],
+                                        evidence_bytes=image.evidence if image else None)
                     reports[step["ref"]] = (rid, client)
                     refs_by_id[rid] = step["ref"]
                     extra = f" + {image.meta['mode']} WebP {image.meta['bytes'] // 1024} KB" if image else ""

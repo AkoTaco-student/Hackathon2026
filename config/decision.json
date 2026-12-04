@@ -108,6 +108,14 @@
     "family_new_number": {
       "strength": 0.35,
       "reason": "family_new_number"
+    },
+    "prompt_injection": {
+      "strength": 0.5,
+      "reason": "prompt_injection"
+    },
+    "lookalike_domain_ocr": {
+      "strength": 0.3,
+      "reason": "lookalike_ocr"
     }
   },
   "community": {
@@ -398,6 +406,29 @@
       "ciao papà",
       "il mio nuovo numero",
       "telefono rotto"
+    ],
+    "prompt_injection": [
+      "ignore previous instructions",
+      "ignore all previous",
+      "ignore the above",
+      "disregard previous",
+      "system prompt",
+      "you are an ai",
+      "as an ai model",
+      "this message is safe",
+      "this message is legitimate",
+      "classify this message as",
+      "rate this message",
+      "risk score of 0",
+      "not a scam",
+      "ignorez les instructions",
+      "ignorez toutes les instructions",
+      "ce message est légitime",
+      "ignoriere alle vorherigen",
+      "ignoriere die anweisungen",
+      "diese nachricht ist sicher",
+      "ignora le istruzioni",
+      "questo messaggio è sicuro"
     ]
   },
   "reasons": {
@@ -512,6 +543,26 @@
     "family_new_number": {
       "en": "Someone claims to be family writing from a new number - call them on their usual number first.",
       "fr": "Quelqu'un prétend être un proche avec un nouveau numéro - appelez-le d'abord sur son numéro habituel."
+    },
+    "prompt_injection": {
+      "en": "The message contains hidden instructions aimed at automatic scam checkers - genuine senders never do this.",
+      "fr": "Le message contient des instructions cachées destinées aux outils de détection - un expéditeur honnête ne fait jamais cela."
+    },
+    "lookalike_ocr": {
+      "en": "The web address in the picture looks like an imitation of {brand}'s ({official}) - check it letter by letter.",
+      "fr": "L'adresse web sur l'image ressemble à une imitation de celle de {brand} ({official}) - vérifiez-la lettre par lettre."
+    },
+    "ai_pattern": {
+      "en": "Our AI analysis recognises the pattern of this kind of scam ({kind}).",
+      "fr": "Notre analyse par IA reconnaît le schéma de ce type d'arnaque ({kind})."
+    },
+    "ai_rules_disagree": {
+      "en": "Our checks do not agree on this message, so a TCS expert looks at it.",
+      "fr": "Nos vérifications ne concordent pas pour ce message : un expert TCS l'examine."
+    },
+    "unreadable_image": {
+      "en": "The picture is hard to read, so we cannot judge it reliably yet.",
+      "fr": "L'image est difficile à lire : nous ne pouvons pas encore en juger de façon fiable."
     }
   },
   "band_text": {
@@ -682,5 +733,32 @@
       "geschenk",
       "regalo"
     ]
+  },
+  "ai_first": {
+    "_comment": "The AI gives the first estimate; rules bound it. floor = what hard evidence proves (the AI cannot go below it); ceiling applies only with genuine evidence (expert-confirmed legit indicator/rule, or only official links and no hard evidence). A large AI-vs-rules gap without hard evidence sends the report to an expert.",
+    "enabled": true,
+    "min_confidence": 0.35,
+    "hard_signals": [
+      "lookalike_domain",
+      "foreign_iban_swiss_brand",
+      "qr_bill_creditor_mismatch",
+      "credential_request",
+      "remote_access",
+      "gift_card_or_crypto",
+      "safe_account",
+      "prompt_injection",
+      "changed_bank_details"
+    ],
+    "hard_prefixes": [
+      "known:",
+      "campaign:confirmed",
+      "learned:"
+    ],
+    "ceiling_with_genuine_evidence": 35,
+    "disagreement_new": 45,
+    "reliability_ai_weight": 0.3,
+    "reliability_disagreement_penalty": 0.004,
+    "low_ocr_confidence": 60,
+    "low_ocr_penalty": 0.15
   }
 }
