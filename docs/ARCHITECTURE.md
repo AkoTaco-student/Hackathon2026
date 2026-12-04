@@ -23,7 +23,7 @@ simulation/    Pillow media generators (real QR codes and Swiss QR-bills), adapt
                member client
 app/member/    Web app: crypto.js (WebCrypto SSEV1), image.js (EXIF strip, classifier, WebP), meter.js, i18n.js, app.js
 app/backend/   Desk: hub_session.py (Qt-free client + evidence decryption), live_bridge.py (Qt view-model)
-app/qml/       Desk UI: Overview, Desk queue, Campaigns, Learning, Security
+app/qml/       Desk UI: Overview, Cases, Event stream, Campaigns, Learning, Evidence, Security (design/ tokens)
 config/        decision.json (engine), official_channels.json (TCS template)
 scenarios/     tcs_member_reports.json (30 reports + expert and member steps)
 video_backend/ C++ FFmpeg QML module used to render the decrypted WebP evidence

@@ -51,4 +51,4 @@ cmake -S "$HERE" -B "$HERE/build" "${CMAKE_ARGS[@]}"
 cmake --build "$HERE/build" --parallel
 echo
 echo "Built QML module: $HERE/build/qml/SentinelMedia"
-echo "Probe:            $HERE/build/bin/sentinel-media-probe <file.mp4|file.jxl>"
+echo "Probe:            $HERE/build/bin/sentinel-media-probe <Users/akotaco/Power\ Market\ Analysis/greenpulse/core/cpp/forest.mkv> [15]"

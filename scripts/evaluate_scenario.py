@@ -78,6 +78,12 @@ def run(scenario_path: str | None = None, workdir: Path | None = None) -> dict:
             lang = rows[step["ref"]]["lang"] if rows[step["ref"]]["lang"] in {"en", "fr"} else "en"
             service.desk_review("tcs-desk", ids[step["ref"]], step["verdict"], step.get("risk_percent"), step.get("scam_type"),
                                 step.get("brand"), step.get("note"), reply_text(step, lang))
+        elif kind == "member_action":
+            report = service.store.report(ids[step["ref"]])
+            service._add_action(report, step["action"], "scenario")
+            if step["action"] in {"paid", "gave_details"}:
+                report["urgent"] = True
+            service.store.save_report(report)
         elif kind == "member_feedback":
             report = service.store.report(ids[step["ref"]])
             report["feedback"].append({"kind": step["feedback"], "note": step.get("note", "")})

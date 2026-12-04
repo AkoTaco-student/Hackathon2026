@@ -31,7 +31,7 @@ Item {
                     implicitHeight: logCol.implicitHeight + 16
                     radius: 7
                     color: Theme.panelSoft
-                    border.color: modelData.action === "expert_correction" ? "#6b5a16" : modelData.action === "campaign_confirmed" ? "#6b2a33" : Theme.borderSoft
+                    border.color: modelData.action === "expert_correction" ? Theme.tcsYellow : modelData.action === "campaign_confirmed" ? Theme.red : Theme.border
                     ColumnLayout {
                         id: logCol
                         anchors.fill: parent; anchors.margins: 8
@@ -39,27 +39,27 @@ Item {
                         RowLayout {
                             spacing: 6
                             StatusBadge { label: Theme.label(modelData.action); tone: modelData.action === "expert_correction" ? "amber" : modelData.action === "campaign_confirmed" ? "red" : modelData.action === "campaign_rejected" ? "green" : "blue" }
-                            Text { text: (modelData.report_id || modelData.campaign_id || "") + (modelData.title ? " · " + modelData.title : ""); color: Theme.text; font.pixelSize: 11; font.weight: Font.DemiBold; elide: Text.ElideRight; Layout.fillWidth: true }
-                            Text { text: (modelData.actor || "") + " · " + (modelData.at_label || ""); color: Theme.faint; font.pixelSize: 9 }
+                            Text { text: (modelData.report_id || modelData.campaign_id || "") + (modelData.title ? " · " + modelData.title : ""); color: Theme.text; font.pixelSize: 13; font.weight: Font.DemiBold; elide: Text.ElideRight; Layout.fillWidth: true }
+                            Text { text: (modelData.actor || "") + " · " + (modelData.at_label || ""); color: Theme.faint; font.pixelSize: 12 }
                         }
                         Text {
                             visible: !!modelData.before
                             text: modelData.before ? ("Score: " + modelData.before.risk + "% " + Theme.bandShort(modelData.before.band) + "  →  " + modelData.after.risk + "% " + Theme.bandShort(modelData.after.band) + "  (" + modelData.verdict + ")") : ""
-                            color: Theme.amber; font.pixelSize: 10
+                            color: Theme.amber; font.pixelSize: 13
                         }
-                        Text { visible: (modelData.learned || []).length > 0; text: "Learned: " + (modelData.learned || []).join("  ·  "); color: Theme.tcsYellow; font.pixelSize: 10; font.family: Theme.mono; wrapMode: Text.WrapAnywhere; Layout.fillWidth: true }
-                        Text { visible: (modelData.indicators || []).length > 0; text: "Indicators: " + (modelData.indicators || []).join("  ·  "); color: Theme.muted; font.pixelSize: 9; font.family: Theme.mono; wrapMode: Text.WrapAnywhere; Layout.fillWidth: true }
-                        Text { visible: modelData.members_alerted !== undefined; text: (modelData.members_alerted || 0) + " member(s) alerted"; color: Theme.green; font.pixelSize: 10 }
+                        Text { visible: (modelData.learned || []).length > 0; text: "Learned: " + (modelData.learned || []).join("  ·  "); color: Theme.tcsYellow; font.pixelSize: 13; font.family: Theme.mono; wrapMode: Text.WrapAnywhere; Layout.fillWidth: true }
+                        Text { visible: (modelData.indicators || []).length > 0; text: "Indicators: " + (modelData.indicators || []).join("  ·  "); color: Theme.muted; font.pixelSize: 12; font.family: Theme.mono; wrapMode: Text.WrapAnywhere; Layout.fillWidth: true }
+                        Text { visible: modelData.members_alerted !== undefined; text: (modelData.members_alerted || 0) + " member(s) alerted"; color: Theme.green; font.pixelSize: 13 }
                         Text {
                             visible: (modelData.rescored || []).length > 0
                             text: "Rescored: " + (modelData.rescored || []).map(r => r.report_id + " " + r.before + "→" + r.after + "%").join(", ")
-                            color: Theme.purple; font.pixelSize: 9; font.family: Theme.mono; wrapMode: Text.WrapAnywhere; Layout.fillWidth: true
+                            color: Theme.purple; font.pixelSize: 12; font.family: Theme.mono; wrapMode: Text.WrapAnywhere; Layout.fillWidth: true
                         }
-                        Text { visible: !!modelData.note; text: "“" + (modelData.note || "") + "”"; color: Theme.faint; font.pixelSize: 9; font.italic: true; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                        Text { visible: !!modelData.note; text: "“" + (modelData.note || "") + "”"; color: Theme.faint; font.pixelSize: 12; font.italic: true; wrapMode: Text.WordWrap; Layout.fillWidth: true }
                     }
                 }
             }
-            Text { anchors.centerIn: parent; visible: logList.count === 0; text: "Nothing learned yet: review a report or decide a campaign."; color: Theme.faint; font.pixelSize: 10 }
+            Text { anchors.centerIn: parent; visible: logList.count === 0; text: "Nothing learned yet: review a report or decide a campaign."; color: Theme.faint; font.pixelSize: 13 }
         }
 
         ColumnLayout {
@@ -82,9 +82,9 @@ Item {
                         width: ruleList.width
                         spacing: 8
                         StatusBadge { label: modelData.label; tone: modelData.label === "scam" ? "red" : "green" }
-                        Text { text: modelData.pattern; color: modelData.active ? Theme.text : Theme.faint; font.pixelSize: 10; font.family: Theme.mono; Layout.fillWidth: true; elide: Text.ElideRight }
-                        Text { text: modelData.label === "scam" ? ("+" + Math.round((modelData.strength || 0) * 100) + "%") : ("×" + (modelData.damping || "")); color: Theme.muted; font.pixelSize: 10 }
-                        Text { text: modelData.source_report || ""; color: Theme.faint; font.pixelSize: 9 }
+                        Text { text: modelData.pattern; color: modelData.active ? Theme.text : Theme.faint; font.pixelSize: 13; font.family: Theme.mono; Layout.fillWidth: true; elide: Text.ElideRight }
+                        Text { text: modelData.label === "scam" ? ("+" + Math.round((modelData.strength || 0) * 100) + "%") : ("×" + (modelData.damping || "")); color: Theme.muted; font.pixelSize: 13 }
+                        Text { text: modelData.source_report || ""; color: Theme.faint; font.pixelSize: 12 }
                     }
                 }
             }
@@ -104,9 +104,9 @@ Item {
                         width: repList.width
                         spacing: 8
                         StatusBadge { label: modelData.label; tone: modelData.label === "scam" ? "red" : "green" }
-                        Text { text: modelData.kind; color: Theme.muted; font.pixelSize: 9; Layout.preferredWidth: 50 }
-                        Text { text: modelData.value; color: Theme.text; font.pixelSize: 10; font.family: Theme.mono; Layout.fillWidth: true; elide: Text.ElideMiddle }
-                        Text { text: (modelData.source || "") + " " + (modelData.ref || ""); color: Theme.faint; font.pixelSize: 9 }
+                        Text { text: modelData.kind; color: Theme.muted; font.pixelSize: 12; Layout.preferredWidth: 50 }
+                        Text { text: modelData.value; color: Theme.text; font.pixelSize: 13; font.family: Theme.mono; Layout.fillWidth: true; elide: Text.ElideMiddle }
+                        Text { text: (modelData.source || "") + " " + (modelData.ref || ""); color: Theme.faint; font.pixelSize: 12 }
                     }
                 }
             }

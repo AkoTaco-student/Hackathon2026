@@ -563,6 +563,10 @@
     "unreadable_image": {
       "en": "The picture is hard to read, so we cannot judge it reliably yet.",
       "fr": "L'image est difficile à lire : nous ne pouvons pas encore en juger de façon fiable."
+    },
+    "uncertain_low": {
+      "en": "We could not check enough to rule a scam out, so we stay careful.",
+      "fr": "Nous n'avons pas pu vérifier assez pour exclure une arnaque, donc nous restons prudents."
     }
   },
   "band_text": {
@@ -760,5 +764,195 @@
     "reliability_disagreement_penalty": 0.004,
     "low_ocr_confidence": 60,
     "low_ocr_penalty": 0.15
+  },
+  "uncertainty_floor": {
+    "_comment": "Design rule (design/README.md): low confidence never makes a message look safer. A scored (non-NEW) result is raised to at least (1 - reliability) x factor (design proposed 60; 50 keeps genuine messages under 30 on the scenario set). High scores are never lowered.",
+    "enabled": true,
+    "factor": 50
+  },
+  "member_actions": {
+    "_comment": "What the member did. 'paid' and 'gave_details' make the case urgent and send the emergency plan. Detected from follow-up chat messages (lexicon) or chosen in the 'What did you do?' step.",
+    "labels": {
+      "ignored": "Deleted / ignored",
+      "blocked_card": "Blocked card",
+      "called_bank": "Called the bank",
+      "reported_police": "Reported to police",
+      "paid": "Paid",
+      "gave_details": "Gave codes or card details",
+      "clicked_link": "Clicked the link",
+      "nothing_yet": "Nothing yet"
+    },
+    "urgent": [
+      "paid",
+      "gave_details"
+    ],
+    "lexicon": {
+      "paid": [
+        "i paid",
+        "i already paid",
+        "i have paid",
+        "j'ai payé",
+        "j'ai déjà payé",
+        "ich habe bezahlt",
+        "ich habe schon bezahlt",
+        "ho pagato",
+        "ho già pagato"
+      ],
+      "gave_details": [
+        "entered my card",
+        "gave my card",
+        "my card number",
+        "gave my code",
+        "entered my code",
+        "gave my password",
+        "entered my password",
+        "j'ai entré ma carte",
+        "j'ai donné mon code",
+        "j'ai saisi",
+        "numéro de carte",
+        "ich habe meine karte",
+        "kartennummer eingegeben",
+        "code gegeben",
+        "ho inserito la carta",
+        "ho dato il codice"
+      ],
+      "clicked_link": [
+        "i clicked",
+        "clicked the link",
+        "j'ai cliqué",
+        "ich habe geklickt",
+        "ho cliccato"
+      ],
+      "blocked_card": [
+        "blocked my card",
+        "card is blocked",
+        "j'ai bloqué ma carte",
+        "karte gesperrt",
+        "ho bloccato la carta"
+      ],
+      "called_bank": [
+        "called my bank",
+        "called the bank",
+        "j'ai appelé ma banque",
+        "bank angerufen",
+        "ho chiamato la banca"
+      ],
+      "reported_police": [
+        "reported it to the police",
+        "went to the police",
+        "porté plainte",
+        "anzeige erstattet",
+        "denuncia"
+      ]
+    }
+  },
+  "triage": {
+    "_comment": "Expert queue priority 0-100 (a triage score, not a probability). Parts are 0-100, combined with these weights.",
+    "weights": {
+      "harm": 0.35,
+      "risk": 0.2,
+      "campaign": 0.15,
+      "community": 0.1,
+      "recency": 0.1,
+      "uncertainty": 0.1
+    },
+    "urgent_min": 80,
+    "new_min": 60,
+    "recency_minutes": 180,
+    "levels": [
+      {
+        "id": "HIGH",
+        "min": 75
+      },
+      {
+        "id": "MEDIUM",
+        "min": 45
+      },
+      {
+        "id": "LOW",
+        "min": 0
+      }
+    ]
+  },
+  "card_text": {
+    "_comment": "Member chat cards (design/COMPONENTS.md 4 and 6). Headline = the one-line verdict on the Diagnosis card.",
+    "headline": {
+      "no_indications": {
+        "en": "No warning signs found.",
+        "fr": "Aucun signal d'alerte trouvé."
+      },
+      "suspicious": {
+        "en": "Don't click or pay.",
+        "fr": "Ne cliquez pas, ne payez pas."
+      },
+      "very_likely_scam": {
+        "en": "Don't click or pay.",
+        "fr": "Ne cliquez pas, ne payez pas."
+      },
+      "new": {
+        "en": "An expert is checking.",
+        "fr": "Un expert vérifie."
+      },
+      "paid": {
+        "en": "Call your bank now.",
+        "fr": "Appelez votre banque maintenant."
+      },
+      "gave_details": {
+        "en": "Block your card now.",
+        "fr": "Bloquez votre carte maintenant."
+      }
+    },
+    "first_answer": {
+      "en": "I checked what you sent. Here is my first assessment.",
+      "fr": "J'ai vérifié ce que vous m'avez envoyé. Voici ma première évaluation."
+    },
+    "first_answer_image": {
+      "en": "I read your picture and checked the links. Here is my first assessment.",
+      "fr": "J'ai lu votre image et vérifié les liens. Voici ma première évaluation."
+    },
+    "ask_followup": {
+      "en": "Did you click the link or pay anything? Tell me, it changes what to do.",
+      "fr": "Avez-vous cliqué sur le lien ou payé quelque chose ? Dites-le-moi, cela change ce qu'il faut faire."
+    },
+    "changed": {
+      "en": "Thank you for telling me. This changes my assessment.",
+      "fr": "Merci de me l'avoir dit. Cela change mon évaluation."
+    },
+    "added_same": {
+      "en": "I added this to your case. My assessment stays the same.",
+      "fr": "J'ai ajouté ceci à votre dossier. Mon évaluation ne change pas."
+    },
+    "reopened": {
+      "en": "Your case is open again.",
+      "fr": "Votre dossier est de nouveau ouvert."
+    },
+    "help_reason": {
+      "paid": {
+        "en": "Because you paid",
+        "fr": "Parce que vous avez payé"
+      },
+      "gave_details": {
+        "en": "Because you gave codes or card details",
+        "fr": "Parce que vous avez donné des codes ou votre carte"
+      }
+    },
+    "help_short": {
+      "paid": {
+        "en": "Call your bank now to stop the payment. The number is on the back of your card.",
+        "fr": "Appelez votre banque pour bloquer le paiement. Le numéro est au dos de votre carte."
+      },
+      "gave_details": {
+        "en": "Call your bank to block your card. The number is on the back of your card.",
+        "fr": "Appelez votre banque pour bloquer votre carte. Le numéro est au dos de votre carte."
+      }
+    },
+    "next_default": {
+      "en": "Check directly with the organisation through its official website or app, never through the link in the message.",
+      "fr": "Vérifiez directement auprès de l'organisation sur son site ou son application officielle, jamais via le lien du message."
+    },
+    "next_none": {
+      "en": "If you are unsure, contact the sender through a channel you already know.",
+      "fr": "En cas de doute, contactez l'expéditeur par un canal que vous connaissez déjà."
+    }
   }
 }

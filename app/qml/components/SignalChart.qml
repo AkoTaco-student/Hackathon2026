@@ -5,7 +5,7 @@ Canvas {
     onPaint: {
         const ctx = getContext("2d")
         ctx.clearRect(0, 0, width, height)
-        ctx.strokeStyle = "#203148"; ctx.lineWidth = 1
+        ctx.strokeStyle = Theme.border; ctx.lineWidth = 1
         for (let j = 1; j <= 3; j++) {
             const y = (height / 4) * j
             ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke()
@@ -24,7 +24,7 @@ Canvas {
         gradient.addColorStop(0, "rgba(54,198,217,0.26)")
         gradient.addColorStop(1, "rgba(54,198,217,0.01)")
         ctx.fillStyle = gradient; ctx.fill()
-        ctx.beginPath(); ctx.strokeStyle = "#36c6d9"; ctx.lineWidth = 1.8
+        ctx.beginPath(); ctx.strokeStyle = Theme.text; ctx.lineWidth = 1.8
         for (let i = 0; i < values.length; i++) {
             const x = i * step
             const y = height - (values[i] / maxV) * (height - 6) - 2

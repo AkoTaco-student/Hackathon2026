@@ -113,6 +113,14 @@ def build_desk_app(service: SentinelService) -> Starlette:
             raise HTTPError(400, "empty reply")
         return JSONResponse(await asyncio.to_thread(service.desk_reply, actor, request.path_params["report_id"], text))
 
+    async def analyst(request: Request) -> Response:
+        payload, _actor = await body_json(request)
+        try:
+            result = await asyncio.to_thread(service.case_analyst, request.path_params["report_id"], bool(payload.get("use_ai", True)))
+        except KeyError:
+            raise HTTPError(404, "report not found")
+        return JSONResponse(result)
+
     async def get_campaign(request: Request) -> Response:
         await authenticate(request)
         campaign = service.store.campaign(request.path_params["campaign_id"])
@@ -159,6 +167,7 @@ def build_desk_app(service: SentinelService) -> Starlette:
         Route("/api/v1/desk/reports/{report_id}/evidence", endpoint(get_evidence), methods=["GET"]),
         Route("/api/v1/desk/reports/{report_id}/review", endpoint(review), methods=["POST"]),
         Route("/api/v1/desk/reports/{report_id}/reply", endpoint(reply), methods=["POST"]),
+        Route("/api/v1/desk/reports/{report_id}/analyst", endpoint(analyst), methods=["POST"]),
         Route("/api/v1/desk/campaigns/{campaign_id}", endpoint(get_campaign), methods=["GET"]),
         Route("/api/v1/desk/campaigns/{campaign_id}/decision", endpoint(campaign_decision), methods=["POST"]),
         Route("/api/v1/desk/campaigns/{campaign_id}/investigate", endpoint(investigate), methods=["POST"]),

@@ -8,9 +8,10 @@ Rectangle {
     property bool selected: false
     signal picked(string reportId)
     implicitHeight: 74
-    radius: 7
-    color: selected ? "#18304a" : mouse.containsMouse ? "#132439" : "transparent"
-    border.color: selected ? "#2f6487" : (item.urgent ? "#6b2a33" : "transparent")
+    radius: 12
+    color: selected ? Theme.panelSoft : mouse.containsMouse ? Theme.panelSoft : Theme.panel
+    border.color: selected ? Theme.tcsYellow : (item.urgent ? Theme.red : Theme.border)
+    border.width: selected ? 2 : 1
 
     RowLayout {
         anchors.fill: parent
@@ -36,10 +37,10 @@ Rectangle {
             spacing: 3
             RowLayout {
                 spacing: 6
-                Text { text: (row.item.scam_type_label || "—") + (row.item.brand_name ? " · " + row.item.brand_name : ""); color: Theme.text; font.pixelSize: 11; font.weight: Font.DemiBold; elide: Text.ElideRight; Layout.fillWidth: true }
-                Text { text: row.item.created_at_label || ""; color: Theme.faint; font.pixelSize: 9 }
+                Text { text: (row.item.scam_type_label || "—") + (row.item.brand_name ? " · " + row.item.brand_name : ""); color: Theme.text; font.family: Theme.slab; font.pixelSize: 14; font.weight: Font.Bold; elide: Text.ElideRight; Layout.fillWidth: true }
+                Text { text: row.item.created_at_label || ""; color: Theme.faint; font.pixelSize: 12 }
             }
-            Text { text: (row.item.summary || "").replace(/\n/g, " "); color: Theme.muted; font.pixelSize: 9; elide: Text.ElideRight; Layout.fillWidth: true; maximumLineCount: 1 }
+            Text { text: (row.item.summary || "").replace(/\n/g, " "); color: Theme.muted; font.pixelSize: 12; elide: Text.ElideRight; Layout.fillWidth: true; maximumLineCount: 1 }
             RowLayout {
                 spacing: 4
                 StatusBadge { label: (row.item.language || "?") + " · " + (row.item.channel || "?"); tone: "blue" }

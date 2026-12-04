@@ -51,9 +51,9 @@ Item {
                             Layout.fillWidth: true
                             implicitHeight: 30
                             radius: 6
-                            color: page.filter === modelData.key ? "#1b3550" : "#0d1929"
-                            border.color: page.filter === modelData.key ? "#2f6487" : Theme.borderSoft
-                            Text { anchors.centerIn: parent; text: modelData.label + "  " + modelData.count; color: page.filter === modelData.key ? Theme.text : Theme.muted; font.pixelSize: 10; font.weight: Font.DemiBold }
+                            color: page.filter === modelData.key ? Theme.tcsYellow : "transparent"
+                            border.color: page.filter === modelData.key ? Theme.tcsYellow : Theme.border
+                            Text { anchors.centerIn: parent; text: modelData.label + "  " + modelData.count; color: page.filter === modelData.key ? Theme.onYellow : Theme.muted; font.pixelSize: 13; font.weight: Font.DemiBold }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: page.filter = modelData.key }
                         }
                     }
@@ -80,7 +80,7 @@ Item {
                         width: parent.width - 30
                         wrapMode: Text.WordWrap
                         horizontalAlignment: Text.AlignHCenter
-                        color: Theme.faint; font.pixelSize: 10
+                        color: Theme.faint; font.pixelSize: 13
                         text: "No campaigns in this list yet."
                     }
                 }
@@ -123,7 +123,7 @@ Item {
                                     anchors.centerIn: parent
                                     spacing: 3
                                     Text { anchors.horizontalCenter: parent.horizontalCenter; text: String(modelData.value); color: Theme.text; font.pixelSize: 16; font.weight: Font.DemiBold }
-                                    Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.label; color: Theme.faint; font.pixelSize: 9 }
+                                    Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.label; color: Theme.faint; font.pixelSize: 12 }
                                 }
                             }
                         }
@@ -136,25 +136,25 @@ Item {
                             model: page.camp.indicator_keys || []
                             delegate: Rectangle {
                                 radius: 4; height: 22; width: keyText.implicitWidth + 14
-                                color: "#2a1d10"; border.color: "#6b4f16"
-                                Text { id: keyText; anchors.centerIn: parent; text: modelData; color: Theme.amber; font.pixelSize: 9; font.family: Theme.mono }
+                                color: Theme.riskMidBg; border.color: Theme.tcsYellow
+                                Text { id: keyText; anchors.centerIn: parent; text: modelData; color: Theme.amber; font.pixelSize: 12; font.family: Theme.mono }
                             }
                         }
                     }
-                    Text { visible: !!page.camp.lure; text: "Lure: " + (page.camp.lure || "").replace("|", " impersonating "); color: Theme.muted; font.pixelSize: 10 }
+                    Text { visible: !!page.camp.lure; text: "Lure: " + (page.camp.lure || "").replace("|", " impersonating "); color: Theme.muted; font.pixelSize: 13 }
                     SectionLabel { text: "REPORTS" }
                     Repeater {
                         model: page.camp.reports || []
                         delegate: ReportRow {
                             Layout.fillWidth: true
                             item: modelData
-                            onPicked: function(reportId) { bridge.selectReport(reportId); bridge.setPage("Desk queue") }
+                            onPicked: function(reportId) { bridge.selectReport(reportId); bridge.setPage("Cases") }
                         }
                     }
                     SectionLabel { text: "HISTORY" }
                     Repeater {
                         model: page.camp.history || []
-                        delegate: Text { text: (modelData.at_label || "") + "  " + modelData.event + (modelData.by ? " by " + modelData.by : "") + (modelData.reports ? " (" + modelData.reports + " reports)" : ""); color: Theme.muted; font.pixelSize: 10; font.family: Theme.mono }
+                        delegate: Text { text: (modelData.at_label || "") + "  " + modelData.event + (modelData.by ? " by " + modelData.by : "") + (modelData.reports ? " (" + modelData.reports + " reports)" : ""); color: Theme.muted; font.pixelSize: 13; font.family: Theme.mono }
                     }
                 }
             }
@@ -173,7 +173,7 @@ Item {
                 ColumnLayout {
                     anchors.fill: parent
                     spacing: 8
-                    TextField { id: decisionNote; Layout.fillWidth: true; placeholderText: "Note (shown in the learning log)"; font.pixelSize: 11 }
+                    TextField { id: decisionNote; Layout.fillWidth: true; placeholderText: "Note (shown in the learning log)"; font.pixelSize: 13 }
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: 8
@@ -194,7 +194,7 @@ Item {
                     Text {
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
-                        color: Theme.faint; font.pixelSize: 9
+                        color: Theme.faint; font.pixelSize: 12
                         text: page.camp.decided_by ? ("Decided by " + page.camp.decided_by + " at " + (page.camp.decided_at_label || "") + (page.camp.note ? ": " + page.camp.note : "")) : "Not decided yet."
                     }
                 }
@@ -220,7 +220,7 @@ Item {
                             visible: !page.inv
                             Layout.fillWidth: true
                             wrapMode: Text.WordWrap
-                            color: Theme.muted; font.pixelSize: 10
+                            color: Theme.muted; font.pixelSize: 13
                             text: (bridge.pipeline.ai || {}).configured
                                   ? "The investigator runs automatically when a campaign becomes Emerging. It queries reports, indicators and the learning log with tools, then recommends confirm / reject / watch. You decide."
                                   : "Set AI_API_KEY (Public AI, Apertus) to enable the investigator. Every other feature works without it."
@@ -231,12 +231,12 @@ Item {
                             StatusBadge { visible: !!page.invResult.recommendation; label: "recommends " + (page.invResult.recommendation || ""); tone: page.invResult.recommendation === "confirm" ? "red" : page.invResult.recommendation === "reject" ? "green" : "amber" }
                             StatusBadge { visible: page.invResult.confidence !== undefined; label: "confidence " + Math.round((page.invResult.confidence || 0) * 100) + "%"; tone: "cyan" }
                         }
-                        Text { visible: !!page.invResult.headline; text: page.invResult.headline || ""; color: Theme.text; font.pixelSize: 12; font.weight: Font.DemiBold; wrapMode: Text.WordWrap; Layout.fillWidth: true }
-                        Text { visible: !!page.invResult.summary; text: page.invResult.summary || ""; color: Theme.muted; font.pixelSize: 10; wrapMode: Text.WordWrap; Layout.fillWidth: true }
-                        Repeater { model: page.invResult.evidence_for || []; delegate: Text { text: "+ " + modelData; color: Theme.red; font.pixelSize: 10; wrapMode: Text.WordWrap; Layout.fillWidth: true } }
-                        Repeater { model: page.invResult.evidence_against || []; delegate: Text { text: "− " + modelData; color: Theme.green; font.pixelSize: 10; wrapMode: Text.WordWrap; Layout.fillWidth: true } }
-                        Text { visible: !!page.invResult.member_warning; text: "Proposed member warning: " + (page.invResult.member_warning || ""); color: Theme.amber; font.pixelSize: 10; wrapMode: Text.WordWrap; Layout.fillWidth: true }
-                        Text { visible: !!page.invResult.error; text: "Error: " + (page.invResult.error || ""); color: Theme.red; font.pixelSize: 10; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                        Text { visible: !!page.invResult.headline; text: page.invResult.headline || ""; color: Theme.text; font.pixelSize: 14; font.weight: Font.DemiBold; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                        Text { visible: !!page.invResult.summary; text: page.invResult.summary || ""; color: Theme.muted; font.pixelSize: 13; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                        Repeater { model: page.invResult.evidence_for || []; delegate: Text { text: "+ " + modelData; color: Theme.red; font.pixelSize: 13; wrapMode: Text.WordWrap; Layout.fillWidth: true } }
+                        Repeater { model: page.invResult.evidence_against || []; delegate: Text { text: "− " + modelData; color: Theme.green; font.pixelSize: 13; wrapMode: Text.WordWrap; Layout.fillWidth: true } }
+                        Text { visible: !!page.invResult.member_warning; text: "Proposed member warning: " + (page.invResult.member_warning || ""); color: Theme.amber; font.pixelSize: 13; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                        Text { visible: !!page.invResult.error; text: "Error: " + (page.invResult.error || ""); color: Theme.red; font.pixelSize: 13; wrapMode: Text.WordWrap; Layout.fillWidth: true }
                         SectionLabel { visible: bridge.investigatorTrace.length > 0 || (page.inv && (page.inv.steps || []).length > 0); text: "AGENT TRACE" }
                         Repeater {
                             model: bridge.investigatorTrace.length > 0 ? bridge.investigatorTrace : (page.inv ? (page.inv.steps || []) : [])
@@ -244,7 +244,7 @@ Item {
                                 Layout.fillWidth: true
                                 wrapMode: Text.WrapAnywhere
                                 color: modelData.kind === "tool_call" ? Theme.cyan : modelData.kind === "completed" ? Theme.green : Theme.faint
-                                font.pixelSize: 9; font.family: Theme.mono
+                                font.pixelSize: 12; font.family: Theme.mono
                                 text: (modelData.time_label || modelData.at_label || "") + " " + modelData.kind + "  " + (modelData.text || modelData.detail || modelData.tool || "")
                             }
                         }

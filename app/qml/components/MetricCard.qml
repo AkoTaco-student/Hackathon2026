@@ -7,12 +7,12 @@ Rectangle {
     property string value: "—"
     property string delta: ""
     property string subtitle: ""
-    property color accent: "#36c6d9"
+    property color accent: Theme.text
     property string glyph: "•"
     property var chartValues: []
     radius: 8
-    color: "#101c2d"
-    border.color: "#203148"
+    color: Theme.panel
+    border.color: Theme.border
     onChartValuesChanged: spark.requestPaint()
 
     RowLayout {
@@ -22,10 +22,10 @@ Rectangle {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 5
-            Text { text: root.title; color: "#8b9bb0"; font.pixelSize: 9; font.weight: Font.Medium }
-            Text { text: root.value; color: "#e7edf6"; font.pixelSize: 25; font.weight: Font.DemiBold }
+            Text { text: root.title; color: Theme.muted; font.pixelSize: 9; font.weight: Font.Medium }
+            Text { text: root.value; color: Theme.text; font.pixelSize: 25; font.weight: Font.DemiBold }
             Text { text: root.delta; color: root.accent; font.pixelSize: 8; font.weight: Font.DemiBold; elide: Text.ElideRight; Layout.fillWidth: true }
-            Text { text: root.subtitle; color: "#65768b"; font.pixelSize: 8; elide: Text.ElideRight; Layout.fillWidth: true }
+            Text { text: root.subtitle; color: Theme.faint; font.pixelSize: 8; elide: Text.ElideRight; Layout.fillWidth: true }
         }
         ColumnLayout {
             Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
@@ -33,8 +33,8 @@ Rectangle {
             Rectangle {
                 Layout.alignment: Qt.AlignRight
                 width: 29; height: 29; radius: 8
-                color: Qt.darker(root.accent, 3.1)
-                border.color: Qt.darker(root.accent, 1.8)
+                color: Theme.panelSoft
+                border.color: Theme.border
                 Text { anchors.centerIn: parent; text: root.glyph; color: root.accent; font.pixelSize: 17 }
             }
             Canvas {

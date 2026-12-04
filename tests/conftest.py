@@ -88,6 +88,7 @@ def service(pki, tmp_path):
     os.environ["SENTINEL_EVIDENCE_DIR"] = str(tmp_path / "evidence")
     reset_settings_cache()
     svc = SentinelService(get_settings())
+    svc._sync_followups = True
     yield svc
     svc.pool.shutdown(wait=True)
 

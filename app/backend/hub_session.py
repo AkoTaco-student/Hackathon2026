@@ -79,6 +79,9 @@ class DeskSession:
         return self.client.post_json(f"/api/v1/desk/reports/{report_id}/review", {
             "verdict": verdict, "risk_percent": risk_percent, "scam_type": scam_type, "brand": brand, "note": note, "reply": reply})
 
+    def analyst(self, report_id: str, use_ai: bool = True) -> dict:
+        return self.client.post_json(f"/api/v1/desk/reports/{report_id}/analyst", {"use_ai": use_ai})
+
     def reply(self, report_id: str, text: str) -> dict:
         return self.client.post_json(f"/api/v1/desk/reports/{report_id}/reply", {"text": text})
 

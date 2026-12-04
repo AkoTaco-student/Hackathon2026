@@ -201,6 +201,18 @@ def decide(signals: dict[str, Any], fp: dict[str, Any], community: dict[str, Any
         new_reason = "unknown_pattern"
     if new_reason:
         band = "new"
+    # Design rule: low confidence never makes a message look safer (raise the floor, never lower a score).
+    unc_cfg = config.get("uncertainty_floor", {})
+    uncertainty_floor = None
+    # Only when something was found: a message with no signal at all honestly stays "No indications found".
+    if band != "new" and unc_cfg.get("enabled") and not genuine_evidence and rule_items:
+        uncertainty_floor = int(round((1.0 - reliability) * float(unc_cfg.get("factor", 60))))
+        if percent < uncertainty_floor:
+            percent = uncertainty_floor
+            band = next((b["id"] for b in config.get("bands", []) if b["min"] <= percent < b["max"]), "suspicious")
+            contributions.append({"key": "uncertainty_floor", "strength": percent / 100, "reason": "uncertain_low",
+                                  "evidence": f"reliability {reliability:.2f} -> floor {uncertainty_floor}%",
+                                  "source": "engine", "params": {}})
 
     ranked = sorted(contributions, key=lambda c: -c["strength"])
     reasons, seen = [], set()
@@ -236,6 +248,7 @@ def decide(signals: dict[str, Any], fp: dict[str, Any], community: dict[str, Any
         "contributions": [{k: v for k, v in c.items() if k != "params"} for c in ranked],
         "dampers": [{"name": name, "factor": factor} for name, factor in dampers],
         "rules_percent": rules_percent,
+        "uncertainty_floor": uncertainty_floor,
         "ai": ai_info,
         "language": lang,
     }

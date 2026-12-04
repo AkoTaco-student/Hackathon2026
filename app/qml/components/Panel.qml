@@ -1,30 +1,32 @@
 import QtQuick
 import QtQuick.Layouts
 
-// Rounded dashboard panel with an optional title row. Children go into `content`.
+// Rounded panel (design .pn): slab title, muted subtitle. Children go into `content`.
 Rectangle {
     id: root
     property string title: ""
     property string subtitle: ""
     property alias headerExtras: extras.data
     default property alias content: body.data
-    property int padding: 15
-    radius: 9
+    property int padding: 16
+    radius: 14
     color: Theme.panel
     border.color: Theme.border
+    clip: true
 
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: root.padding
-        spacing: 10
+        anchors.topMargin: 14
+        spacing: 8
         RowLayout {
             visible: root.title !== ""
             Layout.fillWidth: true
             ColumnLayout {
-                spacing: 2
+                spacing: 1
                 Layout.fillWidth: true
-                Text { text: root.title; color: Theme.text; font.pixelSize: 13; font.weight: Font.DemiBold; elide: Text.ElideRight; Layout.fillWidth: true }
-                Text { visible: root.subtitle !== ""; text: root.subtitle; color: Theme.muted; font.pixelSize: 9; elide: Text.ElideRight; Layout.fillWidth: true }
+                Text { text: root.title; color: Theme.text; font.family: Theme.slab; font.pixelSize: 17; font.weight: Font.Bold; elide: Text.ElideRight; Layout.fillWidth: true }
+                Text { visible: root.subtitle !== ""; text: root.subtitle; color: Theme.muted; font.family: Theme.sans; font.pixelSize: 12; elide: Text.ElideRight; Layout.fillWidth: true }
             }
             RowLayout { id: extras; spacing: 6 }
         }

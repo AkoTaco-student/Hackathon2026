@@ -14,7 +14,7 @@ from simulation.webp import encode_for_analysis, encode_for_evidence
 DEFAULT_SCENARIO = ROOT / "scenarios" / "tcs_member_reports.json"
 REPORT_KINDS = {"report"}
 EXPERT_KINDS = {"expert_campaign", "expert_review"}
-MEMBER_KINDS = {"member_feedback", "member_message"}
+MEMBER_KINDS = {"member_feedback", "member_message", "member_action"}
 
 
 @dataclass

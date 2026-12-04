@@ -250,6 +250,16 @@ class Store:
         with self.tx() as c:
             c.execute("DELETE FROM evidence WHERE report_id=?", (report_id,))
 
+    def evidence_list(self, limit: int = 200) -> list[dict]:
+        rows = self.q("SELECT report_id, sha256, size_bytes, meta_json, created_at, expires_at FROM evidence "
+                      "ORDER BY created_at DESC LIMIT ?", (limit,))
+        out = []
+        for row in rows:
+            item = dict(row)
+            item["meta"] = json.loads(item.pop("meta_json"))
+            out.append(item)
+        return out
+
     def evidence_totals(self) -> dict[str, int]:
         row = self.q("SELECT COUNT(*) n, COALESCE(SUM(size_bytes),0) b FROM evidence")[0]
         return {"count": int(row["n"]), "bytes": int(row["b"])}

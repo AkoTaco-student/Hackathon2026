@@ -109,6 +109,13 @@
       }
     },
     {
+      "at": 50,
+      "kind": "member_action",
+      "ref": "R01",
+      "action": "ignored",
+      "note": "'What did you do?' -> deleted it"
+    },
+    {
       "at": 60,
       "kind": "expert_campaign",
       "of_ref": "R01",
@@ -153,6 +160,12 @@
       "link": "",
       "consent": false,
       "note": "Engine under-scores it (Suspicious ~30%) -> expert correction later"
+    },
+    {
+      "at": 100,
+      "kind": "member_action",
+      "ref": "R03",
+      "action": "nothing_yet"
     },
     {
       "at": 105,
@@ -286,6 +299,13 @@
       "note": "Same QR-IBAN as the R05 letter -> new suspected campaign (Emerging)"
     },
     {
+      "at": 200,
+      "kind": "member_action",
+      "ref": "R10",
+      "action": "paid",
+      "note": "Member paid the refund 'fee' -> URGENT, top of the expert queue"
+    },
+    {
       "at": 205,
       "kind": "report",
       "ref": "R16",
@@ -351,11 +371,24 @@
       "note": "I typed my card number before I sent it to you"
     },
     {
+      "at": 240,
+      "kind": "member_action",
+      "ref": "R09",
+      "action": "blocked_card",
+      "note": "After the emergency plan: card blocked"
+    },
+    {
       "at": 245,
       "kind": "expert_campaign",
       "of_ref": "R05",
       "decision": "confirm",
       "note": "Fake delivery-fee invoices to the same QR-IBAN"
+    },
+    {
+      "at": 250,
+      "kind": "member_action",
+      "ref": "R09",
+      "action": "called_bank"
     },
     {
       "at": 255,
@@ -428,6 +461,12 @@
       "note": "New domain, same lure as the confirmed customs campaign"
     },
     {
+      "at": 300,
+      "kind": "member_message",
+      "ref": "R16",
+      "text": "I already moved CHF 2000 to the account they gave me, I paid"
+    },
+    {
       "at": 305,
       "kind": "report",
       "ref": "R25",
@@ -479,6 +518,12 @@
       "note": "Fake police, German"
     },
     {
+      "at": 340,
+      "kind": "member_action",
+      "ref": "R16",
+      "action": "reported_police"
+    },
+    {
       "at": 345,
       "kind": "report",
       "ref": "R28",
@@ -516,6 +561,12 @@
       "link": "",
       "consent": false,
       "note": "CEO / gift-card fraud"
+    },
+    {
+      "at": 370,
+      "kind": "member_action",
+      "ref": "R22",
+      "action": "ignored"
     }
   ]
 }

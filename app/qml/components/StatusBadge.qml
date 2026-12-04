@@ -1,14 +1,19 @@
 import QtQuick
-import QtQuick.Controls
 
+// Small chip. Tones: red, yellow (amber), grey (blue/cyan), ok (green), ai (purple), outline.
 Rectangle {
     property string label: "STATUS"
-    property string tone: "blue"
-    readonly property color toneColor: tone === "red" ? "#f07179" : tone === "amber" ? "#f3b75b" : tone === "green" ? "#3fd1a2" : tone === "cyan" ? "#36c6d9" : "#79a8f8"
+    property string tone: "grey"
+    readonly property string t: tone === "amber" ? "yellow" : tone === "green" ? "ok" : tone === "purple" ? "ai" : (tone === "blue" || tone === "cyan") ? "grey" : tone
     implicitWidth: badgeText.implicitWidth + 16
-    implicitHeight: 21
-    radius: 4
-    color: Qt.darker(toneColor, 3.0)
-    border.color: Qt.darker(toneColor, 1.9)
-    Text { id: badgeText; anchors.centerIn: parent; text: label.toUpperCase(); color: parent.toneColor; font.pixelSize: 7; font.weight: Font.Bold; font.letterSpacing: 0.7 }
+    implicitHeight: 20
+    radius: 10
+    color: t === "outline" ? "transparent" : Theme.toneBg(t)
+    border.width: t === "outline" ? 1.5 : 0
+    border.color: Theme.text
+    Text {
+        id: badgeText; anchors.centerIn: parent; text: label.toUpperCase()
+        color: parent.t === "outline" ? Theme.text : Theme.toneFg(parent.t)
+        font.family: Theme.sans; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 0.4
+    }
 }

@@ -10,3 +10,8 @@ RiskMeter 1.0 RiskMeter.qml
 ReportRow 1.0 ReportRow.qml
 CampaignRow 1.0 CampaignRow.qml
 BandBars 1.0 BandBars.qml
+KpiCard 1.0 KpiCard.qml
+HBar 1.0 HBar.qml
+CaseCard 1.0 CaseCard.qml
+MinuteBars 1.0 MinuteBars.qml
+ActivityGraph 1.0 ActivityGraph.qml

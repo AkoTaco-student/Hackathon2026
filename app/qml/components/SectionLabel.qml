@@ -2,7 +2,6 @@ import QtQuick
 
 Text {
     color: Theme.faint
-    font.pixelSize: 8
-    font.weight: Font.Bold
-    font.letterSpacing: 1.1
+    font.family: Theme.sans; font.pixelSize: 11; font.weight: Font.Bold; font.letterSpacing: 0.9
+    font.capitalization: Font.AllUppercase
 }

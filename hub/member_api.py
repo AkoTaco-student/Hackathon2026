@@ -29,7 +29,7 @@ SECURITY_HEADERS = {
                                "base-uri 'none'; form-action 'none'",
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "no-referrer",
-    "Permissions-Policy": "camera=(self), microphone=(), geolocation=()",
+    "Permissions-Policy": "camera=(self), microphone=(self), geolocation=()",
     "Cache-Control": "no-store",
 }
 
@@ -73,6 +73,11 @@ def build_member_app(service: SentinelService) -> Starlette:
             "retention_days": service.settings.evidence_retention_days,
             "bands": {band: {"title": t["title"], "explain": t["explain"]} for band, t in d["band_text"].items()},
             "ai_configured": bool(service.llm), "max_upload_bytes": service.settings.max_upload_bytes,
+            "tcs_contact": service.channels.official_channel("tcs"),
+            "emergency": {"already_paid": service.channels.emergency("already_paid", "en"),
+                          "gave_codes": service.channels.emergency("gave_codes", "en")},
+            "emergency_fr": {"already_paid": service.channels.emergency("already_paid", "fr"),
+                             "gave_codes": service.channels.emergency("gave_codes", "fr")},
         }, headers=SECURITY_HEADERS)
 
     async def create_session(request: Request) -> Response:
@@ -103,6 +108,34 @@ def build_member_app(service: SentinelService) -> Starlette:
         except (KeyError, ValueError, json.JSONDecodeError) as exc:
             return error(400, f"malformed submission: {type(exc).__name__}", session["session_id"])
         return JSONResponse({"report_id": report_id, "status": "analysing"}, headers=SECURITY_HEADERS)
+
+    async def add_to_case(request: Request) -> Response:
+        if int(request.headers.get("content-length", "0")) > service.settings.max_upload_bytes * 2:
+            return error(413, "submission too large")
+        try:
+            session = session_of(request)
+        except PermissionError as exc:
+            return error(401, str(exc))
+        if not limiter.allow(session["session_id"]):
+            return error(429, "too many reports from this session, please wait", session["session_id"])
+        try:
+            body = await request.json()
+            report_id = await asyncio.to_thread(service.add_to_case, session, request.path_params["report_id"],
+                                                str(body["analysis"]), body.get("evidence"), bool(body.get("consent")))
+        except PermissionError as exc:
+            return error(403, str(exc), session["session_id"])
+        except RejectedSubmission as exc:
+            return error(422, str(exc), session["session_id"])
+        except (KeyError, ValueError, json.JSONDecodeError) as exc:
+            return error(400, f"malformed submission: {type(exc).__name__}", session["session_id"])
+        return JSONResponse({"report_id": report_id, "status": "analysing"}, headers=SECURITY_HEADERS)
+
+    async def my_cases(request: Request) -> Response:
+        try:
+            session = session_of(request)
+        except PermissionError as exc:
+            return error(401, str(exc), record=False)
+        return JSONResponse(await asyncio.to_thread(service.my_cases, session["session_id"]), headers=SECURITY_HEADERS)
 
     async def message(request: Request) -> Response:
         return await _followup(request, "message")
@@ -154,7 +187,7 @@ def build_member_app(service: SentinelService) -> Starlette:
     async def health(request: Request) -> Response:
         return JSONResponse({"ok": True, "service": "tcs-digital-assistance"})
 
-    static = StaticFiles(directory=str(STATIC))
+    static = _revalidate(StaticFiles(directory=str(STATIC)))
     routes = [
         Route("/", index, methods=["GET"]),
         Route("/health", health, methods=["GET"]),
@@ -162,8 +195,24 @@ def build_member_app(service: SentinelService) -> Starlette:
         Route("/api/member/session", create_session, methods=["POST"]),
         Route("/api/member/reports", submit, methods=["POST"]),
         Route("/api/member/reports/{report_id}/messages", message, methods=["POST"]),
+        Route("/api/member/reports/{report_id}/add", add_to_case, methods=["POST"]),
+        Route("/api/member/cases", my_cases, methods=["GET"]),
         Route("/api/member/reports/{report_id}/feedback", feedback, methods=["POST"]),
         Route("/api/member/stream", stream, methods=["GET"]),
         Mount("/static", app=static, name="static"),
     ]
     return Starlette(routes=routes)
+
+
+def _revalidate(app):
+    """Static files: the browser must check for a newer version on every load (ETag makes that cheap),
+    so an update of the member app never runs with a stale stylesheet or script."""
+    async def wrapped(scope, receive, send):
+        async def send_with_header(message):
+            if message["type"] == "http.response.start":
+                headers = [(k, v) for k, v in message.get("headers", []) if k.lower() != b"cache-control"]
+                headers.append((b"cache-control", b"no-cache"))
+                message = {**message, "headers": headers}
+            await send(message)
+        await app(scope, receive, send_with_header)
+    return wrapped

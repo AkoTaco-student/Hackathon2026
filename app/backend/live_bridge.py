@@ -34,11 +34,14 @@ class DeskBridge(QObject):
     activityChanged = Signal()
     scenarioChanged = Signal()
     traceChanged = Signal()
+    analystChanged = Signal()
+    themeChanged = Signal()
     # worker thread -> GUI thread
     _snapshotReady = Signal(object)
     _reportReady = Signal(object)
     _campaignReady = Signal(object)
     _evidenceReady = Signal(object)
+    _analystReady = Signal(object)
     _failed = Signal(str)
     _notice = Signal(str)
     _streamEvent = Signal(object)
@@ -58,6 +61,9 @@ class DeskBridge(QObject):
         self._evidence_state = "idle"
         self._activity: list[dict] = []
         self._trace: dict[str, list[dict]] = {}
+        self._analyst: dict[str, Any] = {}
+        self._analyst_state = "idle"
+        self._dark = False
         self._connection = {"hub": "connecting", "stream": "connecting", "last_update": "—", "error": ""}
         self._dirty = threading.Event()
         self._stop = threading.Event()
@@ -69,6 +75,7 @@ class DeskBridge(QObject):
         self._reportReady.connect(self._apply_report)
         self._campaignReady.connect(self._apply_campaign)
         self._evidenceReady.connect(self._apply_evidence)
+        self._analystReady.connect(self._apply_analyst)
         self._failed.connect(self._on_failed)
         self._notice.connect(self._set_notice)
         self._streamEvent.connect(self._on_stream_event)
@@ -188,6 +195,13 @@ class DeskBridge(QObject):
             self.selectedCampaignChanged.emit()
 
     @Slot(object)
+    def _apply_analyst(self, data: dict) -> None:
+        if data.get("_report_id") == self._report_id:
+            self._analyst = {k: v for k, v in data.items() if k != "_report_id"}
+            self._analyst_state = "ready"
+            self.analystChanged.emit()
+
+    @Slot(object)
     def _apply_evidence(self, data: dict) -> None:
         self._evidence = data
         self._evidence_state = "ready"
@@ -200,6 +214,9 @@ class DeskBridge(QObject):
             self._connection.update(hub="unreachable", error=message)
             self.connectionChanged.emit()
             message = f"Hub unreachable at {self.settings.desk_url} - is scripts/sentinel.sh running? ({message[:120]})"
+        if message.startswith("analyst"):
+            self._analyst_state = "error"
+            self.analystChanged.emit()
         if message.startswith("evidence"):
             self._evidence = {"error": message.split(": ", 1)[-1]}
             self._evidence_state = "error"
@@ -263,6 +280,30 @@ class DeskBridge(QObject):
     @Property("QVariantMap", notify=snapshotChanged)
     def channels(self):
         return self._part("channels", {"scam_types": [], "organisations": []})
+
+    @Property("QVariantMap", notify=snapshotChanged)
+    def overview(self):
+        return self._part("overview", {})
+
+    @Property("QVariantList", notify=snapshotChanged)
+    def evidenceList(self):
+        return self._part("evidence", [])
+
+    @Property("QVariantList", notify=snapshotChanged)
+    def events(self):
+        return self._part("events", [])
+
+    @Property("QVariantMap", notify=analystChanged)
+    def analyst(self):
+        return self._analyst
+
+    @Property(str, notify=analystChanged)
+    def analystState(self):
+        return self._analyst_state
+
+    @Property(bool, notify=themeChanged)
+    def darkMode(self):
+        return self._dark
 
     @Property(str, notify=selectedReportChanged)
     def selectedReportId(self):
@@ -336,13 +377,40 @@ class DeskBridge(QObject):
     def selectReport(self, report_id: str) -> None:
         if not self._session:
             return
-        if report_id != self._report_id:
+        changed = report_id != self._report_id
+        if changed:
             self._report_id, self._report = report_id, {}
             self._evidence, self._evidence_state = {}, "idle"
+            self._analyst, self._analyst_state = {}, "idle"
             self.selectedReportChanged.emit()
             self.evidenceChanged.emit()
+            self.analystChanged.emit()
         if report_id:
             self._load_report(report_id)
+            if changed:
+                self.runAnalyst()
+
+    @Slot()
+    def runAnalyst(self) -> None:
+        """Ask the per-case AI analyst (structured facts only) for a recommendation and a draft reply."""
+        report_id = self._report_id
+        if not report_id or not self._session:
+            return
+        self._analyst_state = "loading"
+        self.analystChanged.emit()
+        self._run(lambda: {**self._session.analyst(report_id), "_report_id": report_id}, self._analystReady, "analyst")
+
+    @Slot(str, result=str)
+    def templateText(self, kind: str) -> str:
+        from hub.analyst import reply_template
+        lang = "fr" if (self._report or {}).get("language") == "fr" else "en"
+        return reply_template(kind, lang)
+
+    @Slot(bool)
+    def setDarkMode(self, dark: bool) -> None:
+        if dark != self._dark:
+            self._dark = dark
+            self.themeChanged.emit()
 
     @Slot(str)
     def selectCampaign(self, campaign_id: str) -> None:

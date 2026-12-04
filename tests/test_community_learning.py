@@ -99,4 +99,4 @@ def test_member_feedback_marks_urgent_and_sends_emergency_plan(service):
     service.member_feedback(m.session, report["report_id"], sealed)
     stored = service.store.report(report["report_id"])
     assert stored["status"] == "disputed" and stored["urgent"] is True
-    assert any(e.get("message", {}).get("kind") == "emergency_plan" for e in m.events)
+    assert any(e.get("message", {}).get("kind") == "help_card" for e in m.events)

@@ -114,6 +114,10 @@ def main() -> int:
                     rid, client = reports[step["ref"]]
                     client.feedback(rid, step["feedback"], step.get("note", ""))
                     say(f"{step['ref']} member feedback: {step['feedback']}")
+                elif kind == "member_action":
+                    rid, client = reports[step["ref"]]
+                    client.action(rid, step["action"])
+                    say(f"{step['ref']} member did: {step['action']}")
                 elif kind == "member_message":
                     rid, client = reports[step["ref"]]
                     client.message(rid, step["text"])

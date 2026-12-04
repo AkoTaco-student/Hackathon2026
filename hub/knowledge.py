@@ -33,6 +33,7 @@ class Knowledge:
         self.config = config
         self.channels = channels
         self.notify = notify or (lambda session_id, payload: None)
+        self.on_change: Callable[[dict, str], None] | None = None   # member chat gets a new Diagnosis card
         self.desk_event = desk_event or (lambda payload: None)
 
     # ------------------------------------------------------------------ lookup
@@ -244,6 +245,8 @@ class Knowledge:
         if report.get("session_id"):
             self.notify(report["session_id"], {"type": "assessment_update", "report_id": report_id,
                                                "assessment": final, "by": "expert"})
+            if self.on_change:
+                self.on_change(report, "expert")
         self.desk_event({"type": "report", "report_id": report_id, "change": "expert_reviewed"})
         return {"report": report, "learned": learned, "rescored": changes}
 
@@ -285,6 +288,8 @@ class Knowledge:
             if report.get("session_id"):
                 self.notify(report["session_id"], {"type": "assessment_update", "report_id": report_id,
                                                    "assessment": new, "by": "learning"})
+                if self.on_change:
+                    self.on_change(report, "learning")
         if changes:
             self.desk_event({"type": "rescored", "count": len(changes)})
         return changes

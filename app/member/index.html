@@ -3,129 +3,60 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#FFEB00">
   <title>TCS Digital Assistance · Scam check</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 rx=%223%22 fill=%22%23ffd100%22/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/static/css/app.css">
-  <script type="module" src="/static/js/app.js"></script>
+  <link rel="icon" href="/static/img/app-icon-1024.png">
+  <link rel="apple-touch-icon" href="/static/img/app-icon-1024.png">
+  <link rel="stylesheet" href="/static/css/app.css?v=5">
+  <script type="module" src="/static/js/app.js?v=5"></script>
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <span class="brand-mark" aria-hidden="true">TCS</span>
-      <div>
-        <div class="brand-title">Digital Assistance</div>
-        <div class="brand-sub" data-i18n="subtitle">Scam check</div>
-      </div>
+<div class="app" id="app">
+  <!-- 1. header -->
+  <header class="hdr">
+    <div class="t">
+      <img src="/static/img/tcs-logo.png" alt="TCS">
+      <div><b>TCS Digital Assistance</b><small data-i18n="subtitle">Scam check</small></div>
     </div>
-    <div class="topbar-actions">
-      <button class="chip lock" id="privacyBtn" type="button" aria-haspopup="dialog">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1h1Zm2 0h6V7a3 3 0 0 0-6 0v3Z"/></svg>
-        <span data-i18n="e2e">Encrypted</span>
-      </button>
-      <div class="lang" role="group" aria-label="Language">
-        <button type="button" data-lang="en">EN</button>
-        <button type="button" data-lang="fr">FR</button>
-      </div>
-    </div>
+    <button class="iconbtn" id="menuBtn" type="button" data-i18n-label="menu"><img src="/static/icons/menu-burger.svg" alt=""></button>
   </header>
 
-  <div id="alerts" class="alerts" aria-live="assertive"></div>
+  <!-- 2. wave bar (after the first message) -->
+  <nav class="top" id="wave" hidden aria-label="Pinned"></nav>
 
-  <main id="feed" class="feed" aria-live="polite">
-    <section class="intro card">
-      <h1 data-i18n="intro_title">Received something suspicious?</h1>
-      <p data-i18n="intro_text">Send us a screenshot, a photo of a letter or QR code, a link or the text. We tell you how risky it looks and what to do. We never tell you something is "safe": if we cannot judge, a TCS expert checks it.</p>
-    </section>
-  </main>
+  <!-- 3. chat -->
+  <main class="feed" id="feed" aria-live="polite"></main>
 
-  <form id="composer" class="composer card" autocomplete="off">
-    <div id="preview" class="preview" hidden>
-      <img id="previewImg" alt="">
-      <div class="preview-meta">
-        <div id="previewInfo" class="muted small"></div>
-        <button type="button" class="link-btn" id="removeImage" data-i18n="remove">Remove</button>
-      </div>
+  <!-- 14. my cases / privacy pane -->
+  <section class="pane" id="pane" hidden></section>
+
+  <!-- 6. pin pop-up -->
+  <div class="dim" id="dim" hidden></div>
+  <section class="pop" id="pop" hidden role="dialog" aria-modal="true"></section>
+
+  <!-- 7. composer -->
+  <form class="comp" id="composer" autocomplete="off">
+    <div class="attach" id="attach" hidden>
+      <img class="th" id="attachImg" alt="">
+      <label><input type="checkbox" id="consent"><span id="consentText"></span></label>
+      <button class="x" type="button" id="attachX" data-i18n-label="remove"><img src="/static/icons/close-x.svg" alt=""></button>
     </div>
-    <label class="sr-only" for="text" data-i18n="text_label">Message text</label>
-    <textarea id="text" rows="3" maxlength="6000" data-i18n-placeholder="text_placeholder" placeholder="Paste the message, or describe the call or letter…"></textarea>
     <div class="row">
-      <label class="sr-only" for="link" data-i18n="link_label">Link</label>
-      <input id="link" type="url" inputmode="url" data-i18n-placeholder="link_placeholder" placeholder="Suspicious link (optional)">
-      <label class="sr-only" for="channel" data-i18n="channel_label">Where did you get it?</label>
-      <select id="channel"></select>
+      <button class="cbtn" type="button" id="plusBtn" data-i18n-label="add_photo"><img src="/static/icons/composer-plus.svg" alt=""></button>
+      <input type="file" id="file" accept="image/*" hidden>
+      <div class="field">
+        <textarea id="text" rows="1" maxlength="4000" data-i18n-placeholder="placeholder" placeholder="Describe, paste or ask…"></textarea>
+        <button class="mic" type="button" id="micBtn" hidden data-i18n-label="speak"><img src="/static/icons/composer-mic.svg" alt=""></button>
+      </div>
+      <button class="cbtn send" type="submit" id="sendBtn" data-i18n-label="send"><img src="/static/icons/composer-send.svg" alt=""></button>
     </div>
-    <div class="row between">
-      <label class="file-btn">
-        <input id="file" type="file" accept="image/*" hidden>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h3l2-2h6l2 2h3a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Zm8 3a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm0 2a3 3 0 1 1 0 6 3 3 0 0 1 0-6Z"/></svg>
-        <span data-i18n="add_image">Photo or screenshot</span>
-      </label>
-      <button id="submit" class="primary" type="submit" data-i18n="check">Check it</button>
-    </div>
-    <label class="consent">
-      <input id="consent" type="checkbox">
-      <span><strong data-i18n="consent_title">Let a TCS expert see my image.</strong>
-        <span class="muted" data-i18n="consent_text">It is encrypted so only TCS experts can open it, and deleted after {days} days. Without this, your image is deleted right after the check.</span></span>
-    </label>
   </form>
 
-  <dialog id="privacy" class="dialog">
-    <form method="dialog">
-      <h2 data-i18n="privacy_title">How your data is protected</h2>
-      <ol class="privacy-list">
-        <li data-i18n="privacy_1">Your browser removes photo metadata (location, device) and compresses the image: lossless for QR codes and text, lossy for plain photos.</li>
-        <li data-i18n="privacy_2">Your browser encrypts the check request so only the TCS analysis service can open it. It is opened in memory, never written to disk, and names, addresses and card numbers are masked before any AI sees it.</li>
-        <li data-i18n="privacy_3">If you agree, a second, separate copy of the image is encrypted for TCS experts only. The analysis service cannot open it. It is deleted automatically.</li>
-        <li data-i18n="privacy_4">Answers from TCS are encrypted for this browser only. No account, no phone number, no e-mail needed.</li>
-      </ol>
-      <dl class="keys">
-        <dt data-i18n="key_hub">Analysis key</dt><dd id="fpHub">–</dd>
-        <dt data-i18n="key_desk">TCS expert key</dt><dd id="fpDesk">–</dd>
-        <dt data-i18n="key_session">This browser</dt><dd id="fpSession">–</dd>
-      </dl>
-      <div class="row end"><button class="primary" value="close" data-i18n="close">Close</button></div>
-    </form>
-  </dialog>
-
-  <template id="tplReport">
-    <article class="report">
-      <div class="bubble member">
-        <img class="thumb" alt="" hidden>
-        <div class="bubble-text"></div>
-        <div class="codec muted small" hidden></div>
-      </div>
-      <div class="progress card"><ol class="steps"></ol></div>
-      <div class="result card" hidden>
-        <div class="meter-wrap">
-          <div class="meter-label small muted" data-i18n="risk_level">Risk level</div>
-          <div class="meter"></div>
-        </div>
-        <div class="verdict">
-          <h2 class="band-title"></h2>
-          <p class="band-explain"></p>
-          <div class="badges"></div>
-        </div>
-        <h3 class="small caps" data-i18n="why">Why</h3>
-        <ul class="reasons"></ul>
-        <div class="action">
-          <h3 class="small caps" data-i18n="what_to_do">What to do</h3>
-          <p class="action-text"></p>
-          <div class="official"></div>
-        </div>
-        <div class="qr-info small"></div>
-        <div class="feedback-row">
-          <button type="button" class="ghost" data-fb="wrong_assessment" data-i18n="fb_wrong">This analysis seems wrong</button>
-          <button type="button" class="ghost danger" data-fb="already_paid" data-i18n="fb_paid">I already paid</button>
-          <button type="button" class="ghost danger" data-fb="gave_codes" data-i18n="fb_codes">I gave my codes or card details</button>
-        </div>
-      </div>
-      <div class="thread"></div>
-      <form class="ask" hidden>
-        <input type="text" maxlength="600" data-i18n-placeholder="ask_placeholder" placeholder="Ask a question about this…">
-        <button type="submit" class="primary small-btn" data-i18n="send">Send</button>
-      </form>
-    </article>
-  </template>
+  <!-- 9. menu, 10. sheets -->
+  <div class="ov" id="ov" hidden></div>
+  <aside class="menu" id="menu" hidden></aside>
+  <section class="sheet" id="sheet" hidden role="dialog" aria-modal="true"></section>
+  <div id="toasts"></div>
+</div>
 </body>
 </html>

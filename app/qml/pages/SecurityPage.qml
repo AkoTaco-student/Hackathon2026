@@ -38,8 +38,8 @@ Item {
                         delegate: RowLayout {
                             Layout.fillWidth: true
                             spacing: 10
-                            Text { text: modelData.k; color: Theme.cyan; font.pixelSize: 10; font.weight: Font.DemiBold; Layout.preferredWidth: 130; Layout.alignment: Qt.AlignTop }
-                            Text { text: modelData.v; color: Theme.text; font.pixelSize: 10; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                            Text { text: modelData.k; color: Theme.cyan; font.pixelSize: 13; font.weight: Font.DemiBold; Layout.preferredWidth: 130; Layout.alignment: Qt.AlignTop }
+                            Text { text: modelData.v; color: Theme.text; font.pixelSize: 13; wrapMode: Text.WordWrap; Layout.fillWidth: true }
                         }
                     }
                 }
@@ -65,8 +65,8 @@ Item {
                         delegate: RowLayout {
                             Layout.fillWidth: true
                             spacing: 10
-                            Text { text: modelData.k; color: Theme.muted; font.pixelSize: 10; Layout.preferredWidth: 140 }
-                            Text { text: modelData.v; color: Theme.text; font.pixelSize: 10; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                            Text { text: modelData.k; color: Theme.muted; font.pixelSize: 13; Layout.preferredWidth: 140 }
+                            Text { text: modelData.v; color: Theme.text; font.pixelSize: 13; wrapMode: Text.WordWrap; Layout.fillWidth: true }
                         }
                     }
                     Item { Layout.fillHeight: true }
@@ -89,21 +89,21 @@ Item {
                     width: rejList.width
                     implicitHeight: 44
                     radius: 6
-                    color: "#1f1419"; border.color: "#4a2530"
+                    color: Theme.redBg; border.color: Theme.red
                     ColumnLayout {
                         anchors.fill: parent; anchors.margins: 6
                         spacing: 2
                         RowLayout {
                             StatusBadge { label: modelData["interface"]; tone: modelData["interface"] === "desk" ? "red" : "amber" }
-                            Text { text: modelData.who || "anonymous"; color: Theme.muted; font.pixelSize: 9 }
+                            Text { text: modelData.who || "anonymous"; color: Theme.muted; font.pixelSize: 12 }
                             Item { Layout.fillWidth: true }
-                            Text { text: modelData.at_label || ""; color: Theme.faint; font.pixelSize: 9 }
+                            Text { text: modelData.at_label || ""; color: Theme.faint; font.pixelSize: 12 }
                         }
-                        Text { text: modelData.reason; color: Theme.text; font.pixelSize: 10; elide: Text.ElideRight; Layout.fillWidth: true }
+                        Text { text: modelData.reason; color: Theme.text; font.pixelSize: 13; elide: Text.ElideRight; Layout.fillWidth: true }
                     }
                 }
             }
-            Text { anchors.centerIn: parent; visible: rejList.count === 0; text: "No rejected requests."; color: Theme.faint; font.pixelSize: 10 }
+            Text { anchors.centerIn: parent; visible: rejList.count === 0; text: "No rejected requests."; color: Theme.faint; font.pixelSize: 13 }
         }
     }
 }

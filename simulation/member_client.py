@@ -119,6 +119,10 @@ class MemberClient:
     def feedback(self, report_id: str, kind: str, note: str = "") -> None:
         self._call("POST", f"/api/member/reports/{report_id}/feedback", {"sealed": self.seal({"kind": kind, "note": note})})
 
+    def action(self, report_id: str, action: str) -> None:
+        """Optional 'What did you do?' answer (anonymous)."""
+        self._call("POST", f"/api/member/reports/{report_id}/feedback", {"sealed": self.seal({"kind": "action", "action": action})})
+
     # ------------------------------------------------------------------ stream
     def listen(self, on_event: Callable[[dict], None], stop: threading.Event) -> threading.Thread:
         def run() -> None:
