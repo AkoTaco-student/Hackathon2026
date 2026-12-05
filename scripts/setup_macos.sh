@@ -52,7 +52,9 @@ python -m pytest -q
 cat <<'MSG'
 
 Setup complete.
-  1. (optional) Put your Apertus / Public AI key in .env  (AI_API_KEY=...)
+  1. (optional) Apertus 8B + TCS fine-tune, on this Mac:
+       hf download swiss-ai/Apertus-8B-Instruct-2509 --local-dir ./apertus-8b
+       scripts/sentinel.sh model-setup && scripts/sentinel.sh model-start
   2. TCS backend + Intelligence Desk:   scripts/sentinel.sh up
   3. Member app (TCS Digital Assistance): scripts/member.sh
   4. Demo: Overview page -> "Start" (or: scripts/sentinel.sh scenario)

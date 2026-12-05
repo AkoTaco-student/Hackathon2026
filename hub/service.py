@@ -25,7 +25,7 @@ from typing import Any
 
 from analysis.channels import Channels
 from analysis.indicators import normalise_host
-from analysis.privacy import mask_image, mask_text
+from analysis.privacy import mask_text
 from analysis.signals import extract_signals, merge_llm
 from analysis.vision import ImageRejected, read_image, to_analysis_png
 from core.config import Settings
@@ -60,7 +60,8 @@ class SentinelService:
                                    desk_event=lambda payload: self.bus.publish("desk", payload))
         self.knowledge.on_change = self._assessment_changed
         self.llm = LLMClient.from_settings(settings) if settings.ai_configured else None
-        self.threat_analyst = ThreatAnalyst(self.llm, settings.ai_vision_model, self.channels.scam_type_ids()) if self.llm else None
+        self.threat_analyst = ThreatAnalyst(self.llm, settings.ai_threat_model, self.channels.scam_type_ids(),
+                                            settings.ai_threat_prompt_file) if self.llm else None
         self.assistant = MemberAssistant(self.llm)
         self.pool = cf.ThreadPoolExecutor(max_workers=4, thread_name_prefix="analysis")
         self._sync_followups = False   # tests: run follow-up re-assessment inline
@@ -180,13 +181,7 @@ class SentinelService:
                 reading = read_image(png, self.settings.ocr_enabled, self.settings.ocr_languages)
                 self.stats["ocr_available"] = reading.ocr_available if self.settings.ocr_enabled else False
                 ocr_mask = mask_text(reading.ocr_text)
-                if self.threat_analyst and self.settings.ai_send_images:
-                    if reading.ocr_words or not reading.ocr_text:
-                        masked_png, masked_regions = mask_image(png, reading.ocr_words)
-                    else:
-                        # text was read on a rotated / flattened page: boxes cannot be masked reliably,
-                        # so the AI gets the masked text only, never an unmasked picture
-                        masked_png = None
+                # Apertus 8B reads text only: the model gets the masked text read from the picture, never the picture.
                 png = None  # noqa: F841 - the decoded image is no longer referenced
                 image_meta = {k: image.get(k) for k in ("codec", "mode", "width", "height", "bytes", "classifier", "encoder")}
                 image_meta.update({"original": image.get("original"), "qr_found": len(reading.qr), "ocr_chars": len(reading.ocr_text),
@@ -208,18 +203,8 @@ class SentinelService:
                                   self.channels, self.config, ocr_confidence=reading.ocr_confidence if reading else None)
         actions = {a["action"] for a in (prior or {}).get("member_actions", [])} | set(self.detect_actions(text_mask.text))
         _member_evidence(signals, actions)
-        ai_note = (prior or {}).get("ai")
-        if self.threat_analyst:
-            self._progress(sid, report_id, "ai")
-            try:
-                self.stats["ai_calls"] += 1
-                llm = self.threat_analyst.analyse(all_text, all_link, all_ocr, all_qr, channel, masked_png)
-                signals = merge_llm(signals, llm, self.channels, self.config)
-                ai_note = {"intent": llm.get("intent"), "visual_notes": llm.get("visual_notes"), "model": self.settings.ai_vision_model,
-                           "estimate": signals.get("ai_estimate")}
-            except (LLMError, ValueError) as exc:
-                self.stats["ai_errors"] += 1
-                ai_note = {"error": str(exc)[:200]}
+        ai_note = self._run_threat_model(sid, report_id, all_text, all_link, all_ocr, all_qr, channel, scenario_ref, signals) \
+            or (prior or {}).get("ai")
         masked_png = None  # noqa: F841
         fp, community, assessment = self.knowledge.assess(signals, ui_lang, exclude_report=report_id if prior else None)
         if prior:
@@ -244,9 +229,8 @@ class SentinelService:
         self._store_evidence(report_id, evidence_blob, image_meta)
         report["processing_ms"] = int((time.monotonic() - started) * 1000)
         self.store.save_report(report)
-        text, source = self.assistant.reply(assessment, summary, ui_lang)
-        if source == "template":   # the cards carry the details; keep the opening line short
-            text = self._card_text("first_answer_image" if image_meta else "first_answer", ui_lang)
+        # the cards carry the details; the opening line stays short. Apertus answers the member's own questions.
+        text, source = self._card_text("first_answer_image" if image_meta else "first_answer", ui_lang), "template"
         message = self.store.add_message(report_id, "assistant", {"text": text, "source": source})
         member_view = self.member_report_view(report)
         self.notify_member(sid, {"type": "assessment", "report": member_view, "message": message})
@@ -259,7 +243,7 @@ class SentinelService:
             self.notify_member(sid, {"type": "message", "report_id": report_id, "message": note})
         self.bus.publish("desk", {"type": "report", "report_id": report_id, "change": "new", "band": assessment["band"],
                                   "campaign_id": report.get("campaign_id")})
-        if campaign and campaign["level"] == "suspected" and self.llm:
+        if campaign and campaign["level"] == "suspected" and self.llm and self.settings.ai_auto_investigate:
             self.schedule_investigation(campaign["campaign_id"])
         return report
 
@@ -318,6 +302,85 @@ class SentinelService:
             self.bus.publish("desk", {"type": "report", "report_id": rid, "change": "reassessed", "band": assessment["band"]})
         return report
 
+    # ---------------------------------------------------------------- the fine-tuned model
+    def model_status(self) -> dict[str, Any]:
+        if not self.llm:
+            return {"enabled": False, "online": False}
+        info = self.llm.status()
+        details = (info.get("details") or {}).get(self.settings.ai_threat_model, {})
+        return {"enabled": True, "online": info.get("online", False), "models": info.get("models", []),
+                "threat_model": self.settings.ai_threat_model, "chat_model": self.settings.ai_model,
+                "threat_ready": self.settings.ai_threat_model in info.get("models", []),
+                "label": details.get("label") or "Apertus 8B · TCS fine-tune", "adapter": details.get("adapter"),
+                "base": details.get("base"), "device": details.get("device"), "server": self.settings.ai_base_url,
+                "error": info.get("error")}
+
+    def _run_threat_model(self, sid: str, report_id: str, text: str, link: str, ocr: str, qr: list, channel: str,
+                          scenario_ref: str | None, signals: dict) -> dict | None:
+        """First risk assessment by the fine-tuned Apertus. Returns the note stored with the case (what the model
+        said, how sure it was, which model) or a note saying why it did not run. Rules alone decide then."""
+        if not self.threat_analyst:
+            return {"used": False, "off": "disabled"}
+        if scenario_ref and not self.settings.ai_on_scenario:
+            return {"used": False, "off": "scenario"}
+        status = self.model_status()
+        if not status["online"] or not status["threat_ready"]:
+            return {"used": False, "off": "offline"}
+        self._progress(sid, report_id, "ai")
+        try:
+            self.stats["ai_calls"] += 1
+            result = self.threat_analyst.analyse(text, link, ocr, qr, channel)
+        except (LLMError, ValueError) as exc:
+            self.stats["ai_errors"] += 1
+            self.llm._status = {}   # re-check the server next time
+            return {"used": False, "off": "error", "error": str(exc)[:200]}
+        merge_llm(signals, result, self.channels, self.config)
+        return {"used": True, "model": result.get("model"), "label": status["label"], "adapter": status.get("adapter"),
+                "verdict": result.get("verdict"), "p_scam": result.get("p_scam"), "risk_percent": result.get("risk_percent"),
+                "confidence": result.get("confidence"), "tactics": [t["name"] for t in result.get("tactics", [])],
+                "rationale": result.get("rationale"), "intent": result.get("intent"), "latency_ms": result.get("latency_ms"),
+                "format": result.get("format"), "estimate": signals.get("ai_estimate")}
+
+    def ai_view(self, report: dict, lang: str) -> dict:
+        """What the member and the expert are shown about the AI's part in a decision."""
+        note = report.get("ai") or {}
+        a = report["assessment"]
+        info = a.get("ai") or {}
+        reasons_cfg = self.config.get("reasons", {})
+        signal_cfg = self.config.get("signals", {})
+        brand = (report.get("fingerprint") or {}).get("brand")
+        domains = self.channels.official_domains(brand) if brand else []
+        params = {"brand": self.channels.name(brand, lang) if brand else ("the sender" if lang != "fr" else "l'expéditeur"),
+                  "official": domains[0] if domains else ("the official website" if lang != "fr" else "le site officiel")}
+        tactic_texts = []
+        for name in note.get("tactics", [])[:4]:
+            key = (signal_cfg.get(name) or {}).get("reason")
+            text = (reasons_cfg.get(key) or {}).get(lang) or (reasons_cfg.get(key) or {}).get("en")
+            try:
+                text = text.format(**params) if text else None
+            except (KeyError, IndexError):
+                text = None          # a reason that needs details the model did not give: leave it out
+            if text and text not in tactic_texts:
+                tactic_texts.append(text)
+        if not note.get("used"):
+            return {"used": False, "off": note.get("off") or ("error" if note.get("error") else "disabled")}
+        final = a["risk_percent"]
+        ai_risk = note.get("risk_percent")
+        if info.get("ignored") or not info.get("used"):
+            relation = "ignored"
+        elif a["band"] == "new":
+            relation = "expert"
+        elif ai_risk is not None and final - ai_risk >= 5:
+            relation = "raised"        # the rules found hard evidence: the score stays at least this high
+        elif ai_risk is not None and ai_risk - final >= 5:
+            relation = "lowered"       # genuine evidence (official site, expert-confirmed sender) caps the score
+        else:
+            relation = "agreed"
+        return {"used": True, "label": note.get("label"), "risk_percent": ai_risk, "confidence": note.get("confidence"),
+                "verdict": note.get("verdict"), "tactics": tactic_texts, "relation": relation, "final_percent": final,
+                "rules_percent": a.get("rules_percent"), "rationale": note.get("rationale") if lang == "en" else None,
+                "latency_ms": note.get("latency_ms")}
+
     # ---------------------------------------------------------------- chat cards
     def _card_text(self, key: str, lang: str, sub: str | None = None) -> str:
         node = self.config.get("card_text", {}).get(key, {})
@@ -347,7 +410,7 @@ class SentinelService:
                 "show_needle": a.get("show_needle", True), "band": a["band"], "band_title": a.get("band_title"),
                 "band_explain": a.get("band_explain"), "headline": headline, "reasons": a.get("reasons", []),
                 "reliability": a.get("reliability"), "action": (a.get("action") or {}).get("text"),
-                "ai_used": bool((a.get("ai") or {}).get("used")),
+                "ai_used": bool((a.get("ai") or {}).get("used")), "ai": self.ai_view(report, lang),
                 "previous": {"risk_percent": prev["risk_percent"], "band": prev["band"], "band_title": prev.get("band_title"),
                              "show_needle": prev.get("show_needle", True), "at": prev.get("created_at")} if prev else None}
 
@@ -613,7 +676,8 @@ class SentinelService:
         facts["campaign"] = {k: campaign.get(k) for k in ("campaign_id", "level", "report_count", "scam_type")} if campaign else None
         facts["reliability"] = report["assessment"].get("reliability")
         facts["ai_rules"] = {k: (report["assessment"].get("ai") or {}).get(k) for k in ("used", "risk_percent", "rules_percent", "disagreement")}
-        result = analyse_case(facts, self.channels, self.llm if use_ai else None, self.settings.ai_model)
+        online = bool(self.llm) and self.model_status().get("online")
+        result = analyse_case(facts, self.channels, self.llm if use_ai and online else None, self.settings.ai_model)
         self.store.add_agent_run(report_id, "case_analyst", "done", result, result.get("trace", []))
         return result
 
@@ -647,7 +711,7 @@ class SentinelService:
 
     # ================================================================ campaign investigator
     def schedule_investigation(self, campaign_id: str, force: bool = False) -> bool:
-        if not self.llm:
+        if not self.llm or not self.model_status().get("online"):
             return False
         with self._lock:
             last = self._investigations.get(campaign_id, 0)
@@ -722,10 +786,9 @@ class SentinelService:
         return removed
 
     def pipeline_status(self) -> dict:
-        return {"ai": {"configured": bool(self.llm), "model": self.settings.ai_model if self.llm else None,
-                       "vision_model": self.settings.ai_vision_model if self.llm else None,
-                       "provider": self.settings.ai_base_url if self.llm else None, "calls": self.stats["ai_calls"],
-                       "errors": self.stats["ai_errors"], "send_images": self.settings.ai_send_images},
+        model = self.model_status()
+        return {"ai": {**model, "configured": bool(self.llm) and model.get("online", False), "model": model.get("label"),
+                       "calls": self.stats["ai_calls"], "errors": self.stats["ai_errors"], "send_images": False},
                 "ocr": {"enabled": self.settings.ocr_enabled, "available": self.stats["ocr_available"],
                         "languages": self.settings.ocr_languages},
                 "member_listener": self.settings.member_public_url, "desk_listener": self.settings.desk_url,

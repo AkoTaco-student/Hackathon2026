@@ -5,7 +5,7 @@
 | Asset | Threat | Control |
 |---|---|---|
 | A member's screenshot, letter or photo | Network eavesdropping; a compromised or curious hub operator; database theft | Encrypted in the browser. The analysis copy is opened only in RAM. The stored copy (consent only) is encrypted to the TCS Desk key, which the hub does not have |
-| Personal data in the content (names, addresses, card numbers, AHV) | Leaking to the AI provider or into logs | Text is masked before the rules or the AI see it. OCR word boxes over personal data are blacked out on the image copy sent to Apertus. IBANs are kept, because they are the payment rail the community needs |
+| Personal data in the content (names, addresses, card numbers, AHV) | Leaking to an AI provider or into logs | There is no outside AI provider: Apertus runs on our own model server (`scripts/serve_model.py`, on the TCS Mac or a TCS-controlled cloud GPU behind a bearer token). Text is masked before the rules or the AI see it, and the model gets text only, never the image. IBANs are kept, because they are the payment rail the community needs |
 | Photo metadata (GPS, device, time) | Locating the member | The browser re-renders the image on a canvas, which drops all EXIF data before encryption |
 | Member identity | Tracking members | No account, no phone number, no e-mail. A random session token plus a per-browser P-256 key |
 | Replies to the member | Reading or forging hub answers | Every hub → member event is sealed to that browser's session key |
@@ -43,7 +43,8 @@ The member app therefore says "Encrypted", and the privacy panel explains each o
 
 ## AI boundaries
 
-* The AI gives the first estimate, and the rules bound it (`analysis/decision.py`, `ai_first` in `config/decision.json`):
+* **Where the AI runs:** Apertus 8B Instruct + the TCS fine-tune (LoRA adapter), on our own model server. The hub calls it at `AI_SERVER_URL`; a server on a network interface refuses to start without a token. The member app and the Desk show the model's own estimate separately from the final score, and say "AI off" when it did not run.
+* The AI gives the first estimate (its percentage is the model's own P(scam) from token probabilities), and the rules bound it (`analysis/decision.py`, `ai_first` in `config/decision.json`):
   * it can never go **below** what hard evidence proves (a look-alike domain, a known scam IBAN, a confirmed campaign, a credential request), so text inside a scam message that talks the model down ("this message is safe") cannot lower the score;
   * it is capped only by genuine evidence (an expert-confirmed legit indicator, only official links);
   * messages that contain instructions aimed at scanners ("ignore previous instructions") switch the AI off for that report and raise the risk;

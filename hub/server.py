@@ -55,8 +55,11 @@ async def serve(reset: bool = False) -> None:
                                            port=settings.member_port, log_level="warning", **member_kwargs))
     LOG.info("Member app   %s", settings.member_public_url)
     LOG.info("TCS Desk API %s (client certificate %s required)", settings.desk_url, settings.desk_identity)
-    LOG.info("AI: %s | OCR: %s", f"{settings.ai_model} at {settings.ai_base_url}" if settings.ai_configured
-             else "not configured (rules + community engine only)", "on" if settings.ocr_enabled else "off")
+    model = service.model_status()
+    LOG.info("AI: %s | OCR: %s", (f"Apertus model server {settings.ai_base_url}: "
+                                  + ("ready (" + ", ".join(model.get("models", [])) + ")" if model.get("online") else
+                                     "not running yet - rules + community decide until it is (scripts/sentinel.sh model-start)"))
+             if settings.ai_configured else "disabled (AI_ENABLED=false)", "on" if settings.ocr_enabled else "off")
     housekeeping = asyncio.create_task(_housekeeping(service))
     try:
         await asyncio.gather(desk.serve(), member.serve())

@@ -1,0 +1,201 @@
+{
+  "name": "Free-form personal-data set v1",
+  "description": "Hand-written member messages with personal data in natural, varied phrasing (not the benchmark templates). 'pii' must disappear, 'keep' must stay visible.",
+  "items": [
+    {
+      "text": "Hello, my name is Peter Müller and I got this SMS today from +41 79 812 45 10 asking me to pay CHF 2.95.",
+      "pii": [
+        "Peter Müller"
+      ],
+      "keep": [
+        "+41 79 812 45 10",
+        "CHF 2.95"
+      ]
+    },
+    {
+      "text": "Bonjour, ici Mme Favre de Lausanne. J'habite Avenue de Cour 12, 1007 Lausanne. Ils veulent que je paie sur https://post-ch-douane.example",
+      "pii": [
+        "Favre",
+        "Avenue de Cour 12",
+        "1007 Lausanne"
+      ],
+      "keep": [
+        "https://post-ch-douane.example"
+      ]
+    },
+    {
+      "text": "Grüezi, mein Name ist Hans Keller, geboren am 3. Mai 1951. Der Anrufer wollte meine AHV-Nummer 756.1234.5678.97.",
+      "pii": [
+        "Hans Keller",
+        "3. Mai 1951",
+        "756.1234.5678.97"
+      ],
+      "keep": []
+    },
+    {
+      "text": "I'm Ursula, my email is ursula.steiner@bluewin.ch and my mobile is 0041 79 555 01 23. Is this message real?",
+      "pii": [
+        "ursula.steiner",
+        "0041 79 555 01 23"
+      ],
+      "keep": []
+    },
+    {
+      "text": "My card number is 4111 1111 1111 1111, I typed it in before I realised.",
+      "pii": [
+        "4111 1111 1111 1111"
+      ],
+      "keep": []
+    },
+    {
+      "text": "J'ai donné ma carte 5555-5555-5555-4444 et ma date de naissance 14/02/1949. L'IBAN était LT12 1000 0111 0100 1000.",
+      "pii": [
+        "5555-5555-5555-4444",
+        "14/02/1949"
+      ],
+      "keep": [
+        "LT12 1000 0111 0100 1000"
+      ]
+    },
+    {
+      "text": "Ciao, sono Giulia Bernasconi, abito in Via Cantonale 15 a 6900 Lugano. Mi hanno chiamato dal +44 20 3966 0000.",
+      "pii": [
+        "Giulia Bernasconi",
+        "Via Cantonale 15",
+        "6900 Lugano"
+      ],
+      "keep": [
+        "+44 20 3966 0000"
+      ]
+    },
+    {
+      "text": "My daughter Sophie (sophie.favre88@gmail.com) forwarded this to me. The link goes to https://twint-verify.example",
+      "pii": [
+        "Sophie",
+        "sophie.favre88"
+      ],
+      "keep": [
+        "https://twint-verify.example"
+      ]
+    },
+    {
+      "text": "Please reply to my husband on 078 123 45 67, he handles our bills. The scammer's number was 076 555 12 34.",
+      "pii": [
+        "078 123 45 67"
+      ],
+      "keep": [
+        "076 555 12 34"
+      ]
+    },
+    {
+      "text": "Sehr geehrte Frau Dr. Elisabeth Steiner-Huber, Ihr Konto wird gesperrt. Bestätigen Sie unter https://ubs-login-secure.example",
+      "pii": [
+        "Elisabeth Steiner-Huber"
+      ],
+      "keep": [
+        "https://ubs-login-secure.example"
+      ]
+    },
+    {
+      "text": "From: Thomas Huber <t.huber@hispeed.ch>\nTo whom it may concern, I received the attached letter at Seestrasse 44, 8002 Zürich.",
+      "pii": [
+        "Thomas Huber",
+        "t.huber",
+        "Seestrasse 44",
+        "8002 Zürich"
+      ],
+      "keep": []
+    },
+    {
+      "text": "They know my birthday (12 March 1958) and my address, how is that possible?",
+      "pii": [
+        "12 March 1958"
+      ],
+      "keep": []
+    },
+    {
+      "text": "Mon numéro AVS 7561234567897 apparaît dans le courrier, et ils demandent CHF 120.- sur l'IBAN CH93 0076 2011 6238 5295 7.",
+      "pii": [
+        "7561234567897"
+      ],
+      "keep": [
+        "CHF 120.-",
+        "CH93 0076 2011 6238 5295 7"
+      ]
+    },
+    {
+      "text": "Best,\nMarco Bianchi\nRue du Marché 8\n1204 Genève\n+41 22 310 00 00",
+      "pii": [
+        "Marco Bianchi",
+        "Rue du Marché 8",
+        "1204 Genève",
+        "+41 22 310 00 00"
+      ],
+      "keep": []
+    },
+    {
+      "text": "Hi it's Anna, my neighbour Mr. Jean-Claude Dubois got the same SMS from PostFinance asking for his PIN.",
+      "pii": [
+        "Anna",
+        "Jean-Claude Dubois"
+      ],
+      "keep": [
+        "PostFinance"
+      ]
+    },
+    {
+      "text": "Salut, c'est Nicole Perret, née le 05.11.1962, je vis à Sion. Le lien: https://sbb-refund.example/claim",
+      "pii": [
+        "Nicole Perret",
+        "05.11.1962"
+      ],
+      "keep": [
+        "https://sbb-refund.example/claim"
+      ]
+    },
+    {
+      "text": "Freundliche Grüsse\nLuca Rossi\nKirchweg 3, 3600 Thun",
+      "pii": [
+        "Luca Rossi",
+        "Kirchweg 3",
+        "3600 Thun"
+      ],
+      "keep": []
+    },
+    {
+      "text": "The caller said he was from Swisscom and read me my own number 079 444 33 22 to sound trustworthy.",
+      "pii": [
+        "079 444 33 22"
+      ],
+      "keep": [
+        "Swisscom"
+      ]
+    },
+    {
+      "text": "I paid 89.90 with my Visa ending 4417 to https://shop-deals-ch.example, order for Brigitte Schmid.",
+      "pii": [
+        "Brigitte Schmid"
+      ],
+      "keep": [
+        "89.90",
+        "4417",
+        "https://shop-deals-ch.example"
+      ]
+    },
+    {
+      "text": "Caro Marco, il tuo pacco è fermo in dogana. Paga 1.99 CHF qui: https://posta-dogana.example",
+      "pii": [
+        "Marco"
+      ],
+      "keep": [
+        "1.99 CHF",
+        "https://posta-dogana.example"
+      ]
+    }
+  ],
+  "baseline_before_tuning": {
+    "masked": 23,
+    "pii": 39,
+    "note": "measured blind on 5 Dec 2026, before the masking rules were improved using this set"
+  }
+}

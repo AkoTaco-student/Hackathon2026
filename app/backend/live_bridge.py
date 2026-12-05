@@ -388,17 +388,21 @@ class DeskBridge(QObject):
         if report_id:
             self._load_report(report_id)
             if changed:
-                self.runAnalyst()
+                self._run_analyst(False)
 
     @Slot()
     def runAnalyst(self) -> None:
-        """Ask the per-case AI analyst (structured facts only) for a recommendation and a draft reply."""
+        """Ask Apertus (structured facts only) for a recommendation and a draft reply."""
+        self._run_analyst(True)
+
+    def _run_analyst(self, use_ai: bool) -> None:
+        """Selecting a case shows the quick rules recommendation; the ↻ button asks Apertus."""
         report_id = self._report_id
         if not report_id or not self._session:
             return
         self._analyst_state = "loading"
         self.analystChanged.emit()
-        self._run(lambda: {**self._session.analyst(report_id), "_report_id": report_id}, self._analystReady, "analyst")
+        self._run(lambda: {**self._session.analyst(report_id, use_ai), "_report_id": report_id}, self._analystReady, "analyst")
 
     @Slot(str, result=str)
     def templateText(self, kind: str) -> str:
@@ -469,7 +473,7 @@ class DeskBridge(QObject):
         def work() -> None:
             result = self._session.investigate(campaign_id)
             self._notice.emit("Campaign Investigator started (Apertus)." if result.get("started")
-                              else "The Campaign Investigator needs an AI key (AI_API_KEY); the rules engine keeps working without it.")
+                              else "The Campaign Investigator needs the local Apertus model server (scripts/sentinel.sh model); the rules engine keeps working without it.")
         self._run(work, None, "investigate")
 
     @Slot()

@@ -223,7 +223,7 @@ Item {
                             color: Theme.muted; font.pixelSize: 13
                             text: (bridge.pipeline.ai || {}).configured
                                   ? "The investigator runs automatically when a campaign becomes Emerging. It queries reports, indicators and the learning log with tools, then recommends confirm / reject / watch. You decide."
-                                  : "Set AI_API_KEY (Public AI, Apertus) to enable the investigator. Every other feature works without it."
+                                  : "Start the Apertus model server (scripts/sentinel.sh model) to enable the investigator. Every other feature works without it."
                         }
                         RowLayout {
                             visible: !!page.inv

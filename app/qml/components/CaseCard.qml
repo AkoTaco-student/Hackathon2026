@@ -47,6 +47,7 @@ Rectangle {
             spacing: 6
             StatusBadge { label: Theme.bandShort(card.item.band) + (card.item.band === "new" ? "" : " " + card.item.risk_percent + "%"); tone: card.item.band === "new" ? "grey" : Theme.bandTone(card.item.band) }
             StatusBadge { visible: !!card.item.campaign_id && card.item.campaign_level !== "single"; label: "campaign"; tone: Theme.levelTone(card.item.campaign_level) }
+            StatusBadge { label: card.item.ai_percent !== null && card.item.ai_percent !== undefined ? "AI " + card.item.ai_percent + "%" : "AI off"; tone: card.item.ai_percent !== null && card.item.ai_percent !== undefined ? "ai" : "outline" }
         }
     }
     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: card.picked(card.item.report_id) }

@@ -56,7 +56,7 @@ Item {
                         model: [
                             {k: "Member app", v: page.pipe.member_listener || "—"},
                             {k: "Desk API", v: page.pipe.desk_listener || "—"},
-                            {k: "Apertus AI", v: (page.pipe.ai || {}).configured ? ((page.pipe.ai || {}).model + " · " + (page.pipe.ai || {}).calls + " calls, " + (page.pipe.ai || {}).errors + " errors · images to AI: " + ((page.pipe.ai || {}).send_images ? "masked copy" : "off")) : "not configured: rules + community engine answer alone"},
+                            {k: "Apertus AI", v: (page.pipe.ai || {}).online ? ((page.pipe.ai || {}).model + " on our own server (" + ((page.pipe.ai || {}).device || "?") + ", adapter " + ((page.pipe.ai || {}).adapter || "—") + ") · " + (page.pipe.ai || {}).calls + " calls, " + (page.pipe.ai || {}).errors + " errors · text only, no outside AI service") : ((page.pipe.ai || {}).enabled ? "model server not running: rules + community engine answer alone" : "disabled (AI_ENABLED=false)")},
                             {k: "OCR / QR", v: (page.pipe.ocr || {}).enabled ? ("tesseract " + ((page.pipe.ocr || {}).available === false ? "NOT FOUND" : "ok") + " (" + (page.pipe.ocr || {}).languages + ") · OpenCV QR + Swiss QR-bill parser") : "OCR off · OpenCV QR only"},
                             {k: "Stored evidence", v: ((page.pipe.evidence || {}).count || 0) + " image(s), " + Math.round(((page.pipe.evidence || {}).bytes || 0) / 1024) + " KB ciphertext, recipient " + ((page.pipe.evidence || {}).recipient || "")},
                             {k: "Decrypted on this Desk", v: "only on demand, cached until the Desk closes (then wiped)"},

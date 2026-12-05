@@ -8,6 +8,7 @@ community and expert steps, and ground truth. Exit code 1 if a guard-rail fails:
   * any member-facing text claiming something is safe.
 
     python scripts/evaluate_scenario.py [--json out.json]
+    python scripts/evaluate_scenario.py --with-model      # also ask the fine-tuned Apertus (model server must run)
 """
 from __future__ import annotations
 
@@ -24,11 +25,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 
-def run(scenario_path: str | None = None, workdir: Path | None = None) -> dict:
+def run(scenario_path: str | None = None, workdir: Path | None = None, with_model: bool = False) -> dict:
     workdir = workdir or Path(tempfile.mkdtemp(prefix="sentinel-eval-"))
     os.environ["SENTINEL_DB"] = str(workdir / "eval.db")
     os.environ["SENTINEL_EVIDENCE_DIR"] = str(workdir / "evidence")
-    os.environ.setdefault("AI_API_KEY", "")
+    os.environ["AI_ENABLED"] = "true" if with_model else os.environ.get("AI_ENABLED_EVAL", "false")
     from core.config import get_settings, reset_settings_cache
     reset_settings_cache()
     from cryptography.hazmat.primitives.asymmetric import ec
@@ -69,6 +70,7 @@ def run(scenario_path: str | None = None, workdir: Path | None = None) -> dict:
             rows[step["ref"]] = {"ref": step["ref"], "lang": step["lang"], "channel": step["channel"], "truth": step["truth"],
                                  "first_band": a["band"], "first_risk": a["risk_percent"] if a["show_needle"] else None,
                                  "first_reasons": [r["key"] for r in a["reasons"]], "image": image.meta["mode"] if image else None,
+                                 "ai": {k: (report.get("ai") or {}).get(k) for k in ("used", "off", "risk_percent", "verdict", "tactics", "latency_ms")},
                                  "note": step.get("note", "")}
         elif kind == "expert_campaign":
             report = service.store.report(ids[step["of_ref"]])
@@ -113,6 +115,9 @@ def run(scenario_path: str | None = None, workdir: Path | None = None) -> dict:
         "campaigns": len(service.store.campaigns()), "learned_rules": len(service.store.rules()),
         "known_indicators": len(service.store.reputations()),
     }
+    with_ai = [r for r in rows.values() if r["ai"].get("used")]
+    summary["ai_used"] = len(with_ai)
+    summary["ai_alone_right"] = sum((r["ai"]["risk_percent"] >= 50) == (r["truth"] == "scam") for r in with_ai)
     service.pool.shutdown(wait=True)
     return {"rows": list(rows.values()), "summary": summary, "failures": failures}
 
@@ -121,14 +126,17 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--scenario")
     parser.add_argument("--json", help="write the full result as JSON")
+    parser.add_argument("--with-model", action="store_true", help="use the fine-tuned Apertus on the model server")
     args = parser.parse_args()
-    result = run(args.scenario)
-    fmt = "{ref:<4} {lang:<2} {channel:<11} {truth:<5} {first:<22} -> {final:<22} {by:<8} {note}"
+    result = run(args.scenario, with_model=args.with_model)
+    fmt = "{ref:<4} {lang:<2} {channel:<11} {truth:<5} {ai:<12} {first:<22} -> {final:<22} {by:<8} {note}"
     show = lambda band, risk: f"{band}{'' if risk is None else f' {risk}%'}"  # noqa: E731
-    print(fmt.format(ref="ref", lang="ln", channel="channel", truth="truth", first="first answer", final="after learning",
+    print(fmt.format(ref="ref", lang="ln", channel="channel", truth="truth", ai="AI alone", first="first answer", final="after learning",
                      by="by", note="note"))
     for r in result["rows"]:
-        print(fmt.format(ref=r["ref"], lang=r["lang"], channel=r["channel"], truth=r["truth"],
+        ai = r["ai"]
+        ai_text = f"{ai['verdict']} {ai['risk_percent']}%" if ai.get("used") else f"off:{ai.get('off') or '-'}"
+        print(fmt.format(ref=r["ref"], lang=r["lang"], channel=r["channel"], truth=r["truth"], ai=ai_text[:12],
                          first=show(r["first_band"], r["first_risk"]), final=show(r["final_band"], r["final_risk"]),
                          by=r["final_by"], note=r["note"][:60]))
     s = result["summary"]
@@ -137,6 +145,11 @@ def main() -> int:
           f"sent to an expert as 'Can't judge yet': {s['sent_to_expert_new']}")
     print(f"Genuine messages with 'No indications found': {s['legit_no_indications']}/{s['legit']} (never labelled 'safe')")
     print(f"Campaigns: {s['campaigns']}, learned rules: {s['learned_rules']}, indicators with a verdict: {s['known_indicators']}")
+    if s["ai_used"]:
+        print(f"Fine-tuned Apertus alone (scam if >= 50%): {s['ai_alone_right']}/{s['ai_used']} right; "
+              "the numbers above are after the rules bound it")
+    elif args.with_model:
+        print("The model server did not answer: start it with scripts/sentinel.sh model-start")
     for failure in result["failures"]:
         print("FAIL:", failure)
     if args.json:

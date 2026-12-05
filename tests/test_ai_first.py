@@ -77,12 +77,17 @@ class FakeLLM:
     def __init__(self, answer: dict):
         self.answer, self.calls = answer, 0
 
-    def chat(self, messages, tools=None, model=None, max_tokens=1800):
+    _status = {}
+
+    def chat(self, messages, tools=None, model=None, max_tokens=1800, logprobs=False):
         self.calls += 1
         return {"choices": [{"message": {"content": json.dumps(self.answer)}}]}
 
     def text(self, response):
         return response["choices"][0]["message"]["content"]
+
+    def status(self, max_age=10.0):
+        return {"online": True, "models": ["sentinel-threat", "apertus-8b"], "details": {}}
 
 
 def test_threat_analyst_estimate_flows_through_the_service(service):
@@ -97,7 +102,8 @@ def test_threat_analyst_estimate_flows_through_the_service(service):
 
     fake = FakeLLM({"risk_percent": 74, "confidence": 0.8, "rationale": "Asks for a fee via an unknown link",
                     "scam_type": "parcel_fee", "tactics": [{"name": "payment_request", "evidence": "pay"}]})
-    service.threat_analyst = ThreatAnalyst(fake, "fake-model", CHANNELS.scam_type_ids())
+    service.llm = fake
+    service.threat_analyst = ThreatAnalyst(fake, "sentinel-threat", CHANNELS.scam_type_ids())
     key = ec.generate_private_key(ec.SECP256R1())
     session = service.session_for(service.create_session(public_key_raw_b64(key.public_key()), "en")["token"])
     payload = {"text": "Your parcel is waiting, a small fee is due: https://parcel-release.example",

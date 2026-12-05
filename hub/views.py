@@ -104,6 +104,7 @@ def _report_row(report: dict, service: SentinelService, campaigns: dict[str, dic
         "feedback_kinds": [f["kind"] for f in feedback], "expert_verdict": (report.get("expert") or {}).get("verdict"),
         "indicators": [{"type": i["type"], "value": i["value"]} for i in report["signals"]["indicators"]][:6],
         "case_id": report.get("case_id") or report["report_id"].upper(),
+        "ai_percent": (report.get("ai") or {}).get("risk_percent") if (report.get("ai") or {}).get("used") else None,
         "member_actions": [x["action"] for x in report.get("member_actions", [])],
         "version": max(1, len(report.get("engine_history", []))),
         **case_state(report),

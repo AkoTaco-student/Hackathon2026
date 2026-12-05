@@ -15,6 +15,7 @@ Item {
     readonly property var tri: page.rep.triage || ({parts: []})
     readonly property var ai: bridge.analyst || {}
     readonly property var aiInfo: (page.rep.assessment || {}).ai || {}
+    readonly property var aiNote: page.rep.ai || {}
     readonly property var img: page.rep.image || null
 
     property string lastReportId: ""
@@ -162,19 +163,61 @@ Item {
                                 delegate: Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: "• " + modelData.text; color: Theme.text; font.family: Theme.sans; font.pixelSize: 13 }
                             }
                             Text {
-                                Layout.fillWidth: true; wrapMode: Text.WordWrap
-                                text: page.aiInfo.used ? ("AI " + page.aiInfo.risk_percent + "% (confidence " + Math.round((page.aiInfo.confidence || 0) * 100) + "%) · rules " + page.aiInfo.rules_percent
-                                                         + "% · floor " + Math.round(page.aiInfo.floor || 0) + (page.aiInfo.bounded_by ? " · bounded by " + page.aiInfo.bounded_by : ""))
-                                      : ("Rules only" + (page.aiInfo.ignored ? " (AI ignored: " + page.aiInfo.ignored + ")" : "") + " · " + ((page.rep.assessment || {}).rules_percent || 0) + "%")
-                                color: Theme.purple; font.family: Theme.sans; font.pixelSize: 12
-                            }
-                            Text {
                                 visible: !!page.img
                                 Layout.fillWidth: true; wrapMode: Text.WordWrap
                                 text: page.img ? ("Image reader: " + Theme.label(page.img.doc_type) + (page.img.rotation ? " · rotated " + page.img.rotation + "°" : "") + (page.img.flattened ? " · flattened" : "")
                                                   + " · OCR " + (page.img.ocr_confidence === null || page.img.ocr_confidence === undefined ? "—" : Math.round(page.img.ocr_confidence) + "%")
-                                                  + ((page.img.repairs || []).length ? " · " + page.img.repairs.length + " repair(s)" : "") + (page.img.image_sent_to_ai ? " · masked image sent to AI" : "")) : ""
+                                                  + ((page.img.repairs || []).length ? " · " + page.img.repairs.length + " repair(s)" : "") + " · the AI reads the extracted text, never the picture") : ""
                                 color: Theme.muted; font.family: Theme.sans; font.pixelSize: 12
+                            }
+                        }
+                    }
+
+                    // where the AI made its risk assessment, and what the rules did with it
+                    Rectangle {
+                        Layout.fillWidth: true
+                        radius: 12; color: Theme.purpleBg; border.color: Theme.purple; border.width: 1.5
+                        implicitHeight: aiCol.implicitHeight + 20
+                        ColumnLayout {
+                            id: aiCol
+                            anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 10
+                            spacing: 3
+                            RowLayout {
+                                spacing: 8
+                                Text { text: "Engine decision"; color: Theme.purple; font.family: Theme.slab; font.pixelSize: 14; font.weight: Font.Bold }
+                                StatusBadge {
+                                    label: page.aiNote.used ? (page.aiInfo.used ? (page.aiNote.label || "Apertus fine-tune") + " decided first" : "AI not used") : "AI off · rules only"
+                                    tone: page.aiNote.used && page.aiInfo.used ? "ai" : "grey"
+                                }
+                            }
+                            Text {
+                                Layout.fillWidth: true; wrapMode: Text.WordWrap
+                                visible: !!page.aiNote.used
+                                text: "1  Apertus: " + page.aiNote.risk_percent + "% · " + (page.aiNote.verdict || "") + (page.aiNote.p_scam !== null && page.aiNote.p_scam !== undefined ? " (P(scam) " + Math.round(page.aiNote.p_scam * 100) + "% from its token probabilities)" : "")
+                                      + " · " + Math.round((page.aiNote.confidence || 0) * 100) + "% sure" + (page.aiNote.latency_ms ? " · " + (page.aiNote.latency_ms / 1000).toFixed(1) + " s" : "")
+                                color: Theme.text; font.family: Theme.sans; font.pixelSize: 13
+                            }
+                            Text {
+                                Layout.fillWidth: true; wrapMode: Text.WordWrap
+                                visible: !!page.aiNote.used && (page.aiNote.tactics || []).length > 0
+                                text: "    noticed: " + (page.aiNote.tactics || []).join(", ") + (page.aiNote.rationale ? " — “" + page.aiNote.rationale + "”" : "")
+                                color: Theme.muted; font.family: Theme.sans; font.pixelSize: 12
+                            }
+                            Text {
+                                Layout.fillWidth: true; wrapMode: Text.WordWrap
+                                text: (page.aiNote.used ? "2  " : "") + "Rules: " + ((page.rep.assessment || {}).rules_percent || 0) + "%"
+                                      + (page.aiInfo.used ? " · hard-evidence floor " + Math.round(page.aiInfo.floor || 0) + "% · ceiling " + Math.round(page.aiInfo.ceiling || 99) + "%" : "")
+                                color: Theme.text; font.family: Theme.sans; font.pixelSize: 13
+                            }
+                            Text {
+                                Layout.fillWidth: true; wrapMode: Text.WordWrap
+                                text: (page.aiNote.used ? "3  " : "") + "Member sees: " + Theme.riskText(page.rep) + " " + (page.rep.band_title || "") + " — "
+                                      + (!page.aiNote.used ? (page.aiNote.off === "scenario" ? "AI skipped for scenario reports (AI_ON_SCENARIO=false)" : page.aiNote.off === "offline" ? "model server offline" : page.aiNote.off === "error" ? "model error: " + (page.aiNote.error || "") : "AI disabled")
+                                         : page.aiInfo.ignored ? "AI ignored (" + page.aiInfo.ignored + ")"
+                                         : page.aiInfo.bounded_by === "floor" ? "rules raised the AI's score (hard evidence)"
+                                         : page.aiInfo.bounded_by === "ceiling" ? "rules capped the AI's score (genuine evidence)"
+                                         : "the AI's score, within the rules' bounds")
+                                color: Theme.purple; font.family: Theme.sans; font.pixelSize: 13; font.weight: Font.DemiBold
                             }
                         }
                     }
@@ -334,7 +377,7 @@ Item {
                                 color: Theme.purple; font.family: Theme.slab; font.pixelSize: 14; font.weight: Font.Bold
                             }
                             Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: page.ai.rationale || ""; color: Theme.text; font.family: Theme.sans; font.pixelSize: 13 }
-                            Text { text: page.ai.source === "ai" ? ("model " + (page.ai.model || "Apertus")) : "rules fallback (no AI key)"; color: Theme.muted; font.family: Theme.sans; font.pixelSize: 11 }
+                            Text { text: page.ai.source === "ai" ? ("model " + (page.ai.model || "Apertus")) : "rules recommendation · press ↻ to ask Apertus"; color: Theme.muted; font.family: Theme.sans; font.pixelSize: 11 }
                         }
                     }
                     SectionLabel { visible: bridge.analystState === "ready"; text: "Agent trace" }

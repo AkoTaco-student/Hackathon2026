@@ -1,3 +1,23 @@
+# v6.1 (5 Dec 2026): benchmarks
+
+* `scripts/benchmark.py` (`scripts/sentinel.sh benchmark [--with-model]`) → `docs/BENCHMARKS.md` + `benchmarks/results/`:
+  masking (600 generated + 20 hand-written messages), encryption (round trips, bit-flip tampering, wrong key, leakage,
+  hub envelope policy, speed), risk assessment (52 held-out labelled messages in `benchmarks/messages_heldout.json` + the
+  scenario texts; rules only / fine-tuned model alone / shipped pipeline; recall, false alarms, precision, AUC, Brier, latency).
+* Masking gaps found by the benchmark and closed: names in introductions ("my name is…", "c'est…") and sign-offs, honorific
+  chains ("Frau Dr."), the member's own phone number ("call me back on…"), birth dates (numeric and written out), postcodes
+  inside an IBAN no longer masked. Organisation names and family words ("Hi Mum") are never masked. Free-form recall: 59 % blind → 97 % after.
+
+# v6 (5 Dec 2026): the TCS fine-tune of Apertus 8B, on our own model server
+
+* **Public API removed.** The AI is Apertus 8B Instruct (`swiss-ai/Apertus-8B-Instruct-2509`) with the TCS LoRA adapter (r=16, trained on 8,531 messages), served by `scripts/serve_model.py` on the Mac (Apple Silicon, MPS) or a cloud GPU (CUDA; vLLM also works). One copy of the weights serves two names: `sentinel-threat` (adapter on) for the first risk assessment, `apertus-8b` (adapter off) for member questions, the per-case analyst and the Campaign Investigator. Settings: `AI_SERVER_URL`, `AI_SERVER_TOKEN`, `AI_THREAT_MODEL`, `AI_CHAT_MODEL`, `AI_ON_SCENARIO`, `AI_AUTO_INVESTIGATE`, `AI_THREAT_PROMPT_FILE`.
+* **The model's own probability.** The server returns token log-probabilities; when the model answers with a verdict, the AI's risk = P(scam) at that token. JSON with `risk_percent`, `{verdict, tactics}` and plain text are all understood (`parse_threat_output`). Text only: the image reader turns pictures into text first.
+* **AI first, rules bound it (unchanged):** hard evidence sets a floor the model cannot go under; genuine evidence caps it; text aimed at scanners switches it off.
+* **Member app:** the Diagnosis card says "Checked by Apertus AI (92%) and our rules" (or "Checked by our rules"); the pop-up has a violet box "What Apertus, the Swiss AI, found": its estimate, how sure it was, the signs it noticed, and whether our rules agreed, raised or limited the score.
+* **Desk:** violet **Engine decision** box on each case (1 Apertus → 2 rules → 3 what the member sees, with P(scam), latency, model and adapter), "AI 92%" / "AI off" chip on queue cards, "Apertus 8B · TCS" in Pipeline health. Selecting a case shows the quick rules recommendation; ↻ asks Apertus.
+* **Scripts:** `scripts/sentinel.sh model-setup | model | model-start | model-stop`, `requirements-model.txt`, `scripts/sentinel.sh evaluate --with-model` (prints the model's own score per report). `apertus-8b/`, `models/` and `.venv-model/` are git-ignored.
+* Tests: 92 (the model server code runs with a fake engine; offline, token, base-model jobs, "cannot talk a hard scam down").
+
 # v5 (4 Dec 2026): member app rebuilt as the chat from the design handoff
 
 * **Member chat** (`app/member/`, after `design/screens/member-chat-flow-v7.html`): yellow header, wave bar with three pins (Diagnosis, Help, What's next) and update dots, pinned cards in the chat (newest is "Latest", older ones "Replaced · hh:mm"), pin pop-ups (swipe up to close, sideways for the next pin, Esc / arrow keys on desktop), SOS button, menu, close-case sheet, "Case closed" + optional "What did you do?", welcome screen with suggestion chips, My cases, "How your data is protected". Fonts, icons and logo bundled from `design/`; `js/gauge.js` is the design's meter. `js/meter.js` removed.

@@ -1,0 +1,116 @@
+{
+  "messages": 600,
+  "seed": 7,
+  "per_kind": {
+    "name_salutation": {
+      "planted": 200,
+      "masked": 200,
+      "recall": 1.0,
+      "examples_missed": []
+    },
+    "name_signature": {
+      "planted": 209,
+      "masked": 209,
+      "recall": 1.0,
+      "examples_missed": []
+    },
+    "street": {
+      "planted": 209,
+      "masked": 209,
+      "recall": 1.0,
+      "examples_missed": []
+    },
+    "place": {
+      "planted": 189,
+      "masked": 189,
+      "recall": 1.0,
+      "examples_missed": []
+    },
+    "ahv": {
+      "planted": 215,
+      "masked": 215,
+      "recall": 1.0,
+      "examples_missed": []
+    },
+    "card": {
+      "planted": 203,
+      "masked": 203,
+      "recall": 1.0,
+      "examples_missed": []
+    },
+    "email": {
+      "planted": 198,
+      "masked": 198,
+      "recall": 1.0,
+      "examples_missed": []
+    },
+    "own_phone": {
+      "planted": 184,
+      "masked": 184,
+      "recall": 1.0,
+      "examples_missed": []
+    },
+    "birthdate": {
+      "planted": 207,
+      "masked": 207,
+      "recall": 1.0,
+      "examples_missed": []
+    }
+  },
+  "keep": {
+    "scam_link": {
+      "total": 240,
+      "kept": 240,
+      "keep_rate": 1.0,
+      "examples_lost": []
+    },
+    "scam_iban": {
+      "total": 235,
+      "kept": 235,
+      "keep_rate": 1.0,
+      "examples_lost": []
+    },
+    "amount": {
+      "total": 233,
+      "kept": 233,
+      "keep_rate": 1.0,
+      "examples_lost": []
+    },
+    "brand": {
+      "total": 257,
+      "kept": 257,
+      "keep_rate": 1.0,
+      "examples_lost": []
+    },
+    "scammer_phone": {
+      "total": 245,
+      "kept": 245,
+      "keep_rate": 1.0,
+      "examples_lost": []
+    }
+  },
+  "freeform": {
+    "messages": 20,
+    "pii": 39,
+    "masked": 38,
+    "recall": 0.974,
+    "baseline": {
+      "masked": 23,
+      "pii": 39,
+      "note": "measured blind on 5 Dec 2026, before the masking rules were improved using this set"
+    },
+    "keep": 18,
+    "kept": 18,
+    "keep_rate": 1.0,
+    "missed": [
+      "+41 22 310 00 00"
+    ],
+    "lost": []
+  },
+  "overall_recall": 1.0,
+  "overall_keep_rate": 1.0,
+  "ms_per_message": {
+    "median": 0.167,
+    "p95": 0.253
+  }
+}

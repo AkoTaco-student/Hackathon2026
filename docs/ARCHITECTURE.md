@@ -15,8 +15,10 @@
 analysis/      Pure functions, no I/O: indicators (IBAN mod-97, URLs, phones, amounts), privacy masking,
                vision (OpenCV QR, Swiss QR-bill parser, tesseract OCR), signals, decision (meter, NEW, reasons)
 hub/           service (pipeline), knowledge (campaigns, reputation, learned rules, rescoring),
-               agents (Threat Analyst, Member Assistant, Campaign Investigator on Apertus),
-               ai_agent (generic tool-using agent + OpenAI-compatible client), store (SQLite),
+               agents (Threat Analyst = Apertus 8B + TCS fine-tune; Member Assistant, Campaign Investigator = Apertus 8B),
+               ai_agent (generic agent + client for OUR model server), store (SQLite),
+scripts/serve_model.py  model server: one copy of Apertus 8B, adapter on ("sentinel-threat") or off ("apertus-8b"),
+               OpenAI-compatible, logprobs; Mac (MPS) or cloud GPU (CUDA)
                member_api, desk_api, server, bus (SSE fan-out), views (Desk read models)
 encryption/    SSEV1 envelopes, PKI issuance, identities/TLS contexts, request signing
 simulation/    Pillow media generators (real QR codes and Swiss QR-bills), adaptive WebP, scenario loader,
@@ -41,7 +43,7 @@ video_backend/ C++ FFmpeg QML module used to render the decrypted WebP evidence
    * Mask the text.
    * Decode the image to PNG in memory, read QR codes and Swiss QR-bills, OCR it, then mask the OCR text and the image regions.
    * `extract_signals` runs the multilingual lexicon tactics plus checks for look-alike domains, link/brand mismatch, a foreign IBAN with a Swiss brand, a QR code to an unknown domain, and a QR-bill creditor mismatch.
-   * Optionally, the Apertus Threat Analyst adds signals.
+   * The fine-tuned Apertus (text only: masked text, text read from the picture, decoded QR) gives the first estimate and adds the tactics it recognised.
    * `Knowledge.assess` combines the community view (known indicators, campaign match, learned rules) and `decide`.
    * Then: assign the campaign → store → assistant reply → sealed `assessment` event to the member → `report` event to the Desk → investigator if the campaign just became suspected.
 4. **Desk.**
@@ -51,7 +53,7 @@ video_backend/ C++ FFmpeg QML module used to render the decrypted WebP evidence
 ## Decision engine (`analysis/decision.py`)
 
 * **Rules risk** = noisy-OR of signal strengths (`1 − Π(1 − s)`), multiplied by dampers for official links, genuine indicators and genuine-pattern rules, clamped to [3, 99].
-* **AI first** (only with an API key): the Threat Analyst's `risk_percent` is the starting point, bounded by the rules (`ai_first` in `config/decision.json`):
+* **AI first** (when the model server runs): the fine-tuned model's `risk_percent` (= its P(scam) from token probabilities when it answers with a verdict) is the starting point, bounded by the rules (`ai_first` in `config/decision.json`):
   * **floor** = what hard evidence proves (look-alike domain, known scam indicator, confirmed campaign, learned rule, credential request, remote access, gift cards, safe account, changed bank details): the AI can never go below it;
   * **ceiling** = 35% only with genuine evidence (expert-confirmed legit indicator or rule, or only official links and no hard evidence);
   * text aimed at scanners ("ignore previous instructions") switches the AI off for that report; confidence under 0.35 is ignored;

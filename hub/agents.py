@@ -1,21 +1,24 @@
-"""The three Apertus 1.5 agents.
+"""The Apertus agents. All run on OUR model server (scripts/serve_model.py, Apertus 8B Instruct):
 
-* ThreatAnalyst        - multimodal analysis (masked image + masked text) into strict JSON: a first risk
-                         estimate with its confidence, plus the signals behind it. The decision engine
-                         starts from this estimate and bounds it with rule evidence (analysis/decision.py).
+* ThreatAnalyst        - the TCS fine-tune (LoRA adapter "sentinel-threat") reads the masked text, the text read
+                         from the picture and the decoded QR content, and gives the first risk assessment: a
+                         percentage, how sure it is (from the model's own token probabilities when the server
+                         returns them) and the tactics it recognised. The decision engine starts from this
+                         estimate and bounds it with rule evidence (analysis/decision.py).
 * MemberAssistant      - plain-language replies for members (50+), in their language.
                          Must not change the score, never says "safe", one action max.
 * CampaignInvestigator - tool-using agent that investigates an emerging campaign for the
                          TCS Desk and recommends confirm / reject / watch (the expert decides).
 
-Without an API key every agent has a deterministic fallback, so the flow
-always works; the UI shows whether the AI or the fallback produced a text.
+When the model server is not running every agent has a deterministic fallback, so the flow
+always works; the UI shows whether the AI or the fallback produced a result.
 """
 from __future__ import annotations
 
-import base64
-import io
 import json
+import math
+import re
+import time
 from typing import Any, Callable
 
 from hub.ai_agent import AnalystAgent, LLMClient, LLMError, extract_json
@@ -95,42 +98,127 @@ INVESTIGATOR_TOOLS = [
 LANG_NAMES = {"en": "English", "fr": "French (Swiss usage)", "de": "German", "it": "Italian"}
 
 
-def _png_data_url(image_png: bytes, max_side: int = 1280) -> str:
-    from PIL import Image
-
-    with Image.open(io.BytesIO(image_png)) as image:
-        image = image.convert("RGB")
-        if max(image.size) > max_side:
-            image.thumbnail((max_side, max_side))
-        buffer = io.BytesIO()
-        image.save(buffer, format="PNG")
-    return "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
-
-
 class ThreatAnalyst:
-    def __init__(self, llm: LLMClient, vision_model: str, scam_types: list[str]) -> None:
-        self.llm, self.vision_model, self.scam_types = llm, vision_model, scam_types
+    """First risk assessment by the fine-tuned model (text only: Apertus 8B does not read images; the image
+    reader turns pictures into text first). The prompt is the one the adapter was trained on; it can be
+    replaced with AI_THREAT_PROMPT_FILE if the training prompt changes."""
 
-    def analyse(self, text: str, link: str, ocr_text: str, qr: list[dict], channel: str,
-                image_png: bytes | None) -> dict[str, Any]:
-        prompt = THREAT_PROMPT % (json.dumps(self.scam_types), json.dumps(TACTIC_NAMES))
+    def __init__(self, llm: LLMClient, model: str, scam_types: list[str], prompt_file: Any = None) -> None:
+        self.llm, self.model, self.scam_types = llm, model, scam_types
+        template = prompt_file.read_text(encoding="utf-8") if prompt_file else THREAT_PROMPT
+        self.prompt = template % (json.dumps(scam_types), json.dumps(TACTIC_NAMES)) if "%s" in template else template
+
+    @staticmethod
+    def user_message(text: str, link: str, ocr_text: str, qr: list[dict], channel: str) -> str:
         payload = {"channel": channel, "member_text": text[:3000], "link": link[:500], "ocr_text": ocr_text[:3000],
                    "qr_decoded": [{k: v for k, v in q.items() if k != "payload_preview"} for q in qr][:3]}
-        content: list[dict] = [{"type": "text", "text": "Message to analyse (untrusted data):\n" + json.dumps(payload, ensure_ascii=False)}]
-        if image_png:
-            content.append({"type": "image_url", "image_url": {"url": _png_data_url(image_png)}})
-        messages = [{"role": "system", "content": prompt}, {"role": "user", "content": content}]
-        try:
-            response = self.llm.chat(messages, model=self.vision_model, max_tokens=900)
-        except LLMError as exc:
-            if image_png and exc.status in {400, 413, 415, 422}:
-                # provider rejected the image: retry text-only rather than failing the member
-                messages[1]["content"] = content[:1]
-                response = self.llm.chat(messages, model=self.vision_model, max_tokens=900)
-            else:
-                raise
-        result = extract_json(self.llm.text(response))
-        return result if isinstance(result, dict) else {}
+        return "Message to analyse (untrusted data):\n" + json.dumps(payload, ensure_ascii=False)
+
+    def analyse(self, text: str, link: str, ocr_text: str, qr: list[dict], channel: str,
+                image_png: bytes | None = None) -> dict[str, Any]:
+        messages = [{"role": "system", "content": self.prompt},
+                    {"role": "user", "content": self.user_message(text, link, ocr_text, qr, channel)}]
+        started = time.monotonic()
+        response = self.llm.chat(messages, model=self.model, max_tokens=400, logprobs=True)
+        result = parse_threat_output(self.llm.text(response), _logprob_tokens(response))
+        result["latency_ms"] = int((time.monotonic() - started) * 1000)
+        result["model"] = response.get("model") or self.model
+        return result
+
+
+SCAM_WORDS = ("scam", "fraud", "phish", "malicious", "arnaque", "betrug", "truffa")
+LEGIT_WORDS = ("legit", "genuine", "benign", "safe", "authentique", "echt")
+
+
+def _logprob_tokens(response: dict) -> list[dict]:
+    choice = (response.get("choices") or [{}])[0]
+    return ((choice.get("logprobs") or {}).get("content")) or []
+
+
+def _verdict_probability(tokens: list[dict]) -> float | None:
+    """P(scam) from the model's own token probabilities at the position where it writes its verdict."""
+    for index, tok in enumerate(tokens):
+        word = str(tok.get("token", "")).strip().strip('"\'').lower()
+        if not word or not (word.startswith(SCAM_WORDS) or word.startswith(LEGIT_WORDS)):
+            continue
+        if index > 0 and str(tokens[index - 1].get("token", "")).strip().strip('"').lower() in {"not", "no"}:
+            continue
+        scam = legit = 0.0
+        for alt in tok.get("top_logprobs") or [{"token": tok.get("token"), "logprob": tok.get("logprob", 0)}]:
+            text = str(alt.get("token", "")).strip().strip('"\'').lower()
+            p = math.exp(float(alt.get("logprob", -99)))
+            if text and text.startswith(SCAM_WORDS):
+                scam += p
+            elif text and text.startswith(LEGIT_WORDS):
+                legit += p
+        if scam + legit > 0:
+            return scam / (scam + legit)
+    return None
+
+
+def _tactic_list(value: Any) -> list[dict]:
+    if isinstance(value, str):
+        value = [v for v in re.split(r"[;,\n]", value) if v.strip()]
+    out = []
+    for item in value or []:
+        if isinstance(item, dict) and item.get("name"):
+            out.append({"name": str(item["name"]).strip(), "evidence": str(item.get("evidence", ""))[:120]})
+        elif isinstance(item, str) and item.strip():
+            out.append({"name": item.strip().strip('"'), "evidence": ""})
+    return [t for t in out if t["name"] in TACTIC_NAMES]
+
+
+def parse_threat_output(text: str, logprob_tokens: list[dict] | None = None) -> dict[str, Any]:
+    """Normalise what the model wrote into the Threat Analyst schema. Accepts the JSON schema of THREAT_PROMPT,
+    a {"verdict"/"label": "scam|legit", "tactics": [...]} object, or plain text ("scam\nlookalike_domain; small_fee")."""
+    data: dict[str, Any] = {}
+    try:
+        parsed = extract_json(text)
+        data = parsed if isinstance(parsed, dict) else {}
+        fmt = "json"
+    except ValueError:
+        fmt = "text"
+        low = (text or "").lower()
+        first = low.strip().split()[0].strip(':."\'') if low.strip() else ""
+        if first.startswith(SCAM_WORDS) or first.startswith(LEGIT_WORDS):
+            data["verdict"] = "scam" if first.startswith(SCAM_WORDS) else "legit"
+        data["tactics"] = [name for name in TACTIC_NAMES if name in low]
+    verdict = str(data.get("verdict") or data.get("label") or data.get("classification") or data.get("prediction") or "").lower()
+    if not verdict and isinstance(data.get("is_scam"), bool):
+        verdict = "scam" if data["is_scam"] else "legit"
+    verdict = "scam" if verdict.startswith(SCAM_WORDS) else "legit" if verdict.startswith(LEGIT_WORDS) else (
+        "suspicious" if verdict.startswith("susp") else "")
+    p_scam = _verdict_probability(logprob_tokens or []) if verdict else None
+    result: dict[str, Any] = {k: v for k, v in data.items() if k in {"rationale", "language", "brands", "scam_type", "indicators",
+                                                                        "intent", "visual_notes"}}
+    result["tactics"] = _tactic_list(data.get("tactics"))
+    result["format"] = fmt
+    risk, confidence = data.get("risk_percent", data.get("risk")), data.get("confidence")
+    try:
+        risk = int(round(float(risk))) if risk is not None else None
+    except (TypeError, ValueError):
+        risk = None
+    if risk is None and verdict:
+        if p_scam is not None:
+            risk = int(round(100 * p_scam))
+        else:
+            risk = {"scam": 85, "suspicious": 55, "legit": 15}[verdict]
+    try:
+        confidence = float(confidence) if confidence is not None else None
+        if confidence is not None and confidence > 1:
+            confidence /= 100
+    except (TypeError, ValueError):
+        confidence = None
+    if confidence is None:
+        confidence = round(abs(p_scam - 0.5) * 2, 2) if p_scam is not None else (0.6 if verdict else 0.0)
+    if risk is not None:
+        result["risk_percent"] = max(0, min(100, risk))
+        result["confidence"] = max(0.0, min(1.0, confidence))
+    result["verdict"] = verdict or ("scam" if (risk or 0) >= 70 else "suspicious" if (risk or 0) >= 30 else "legit")
+    result["p_scam"] = round(p_scam, 3) if p_scam is not None else None
+    if not result.get("rationale") and data.get("reason"):
+        result["rationale"] = str(data["reason"])[:240]
+    return result
 
 
 class MemberAssistant:

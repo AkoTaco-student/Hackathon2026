@@ -24,3 +24,8 @@ config/participants.json
 
 # C++ build output
 video_backend/build/
+
+# Apertus weights (16 GB) and the TCS adapter (160 MB, over GitHub's file limit) stay local
+apertus-8b/
+models/
+.venv-model/

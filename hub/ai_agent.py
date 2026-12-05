@@ -111,15 +111,18 @@ class LLMError(RuntimeError):
 
 @dataclass
 class LLMClient:
+    """Client for OUR model server (scripts/serve_model.py, or vLLM on a cloud GPU): OpenAI-compatible
+    chat completions. No third-party AI service is called; the token is only for a self-hosted cloud GPU."""
     base_url: str
     api_key: str
     model: str
-    timeout: float = 60.0
-    temperature: float = 0.1
+    timeout: float = 120.0
+    temperature: float = 0.0
+    _status: dict = field(default_factory=dict, repr=False)
 
     @classmethod
     def from_settings(cls, settings: Settings) -> "LLMClient":
-        return cls(settings.ai_base_url, settings.ai_api_key, settings.ai_model, settings.ai_timeout_seconds,
+        return cls(settings.ai_base_url, settings.ai_server_token, settings.ai_model, settings.ai_timeout_seconds,
                    settings.ai_temperature)
 
     def text(self, response: dict) -> str:
@@ -127,27 +130,53 @@ class LLMClient:
 
     @property
     def configured(self) -> bool:
-        return bool(self.base_url and self.api_key and self.model)
+        return bool(self.base_url and self.model)
+
+    def _headers(self) -> dict[str, str]:
+        headers = {"Content-Type": "application/json", "Accept": "application/json",
+                   "User-Agent": "SwissSentinel/1.0 (hackathon prototype)"}
+        if self.api_key:
+            headers["Authorization"] = f"Bearer {self.api_key}"
+        return headers
 
     def chat(self, messages: list[dict], tools: list[dict] | None = None, model: str | None = None,
-             max_tokens: int = 1800) -> dict:
+             max_tokens: int = 1800, logprobs: bool = False) -> dict:
         payload: dict[str, Any] = {"model": model or self.model, "messages": messages, "temperature": self.temperature,
                                    "max_tokens": max_tokens}
         if tools:
             payload["tools"] = tools
             payload["tool_choice"] = "auto"
-        request = urllib.request.Request(
-            f"{self.base_url}/chat/completions", data=json.dumps(payload).encode("utf-8"), method="POST",
-            headers={"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json",
-                     "Accept": "application/json", "User-Agent": "SwissSentinel/1.0 (hackathon prototype)"})
+        if logprobs:
+            payload["logprobs"] = True
+            payload["top_logprobs"] = 5
+        request = urllib.request.Request(f"{self.base_url}/chat/completions", data=json.dumps(payload).encode("utf-8"),
+                                         method="POST", headers=self._headers())
         try:
             with urllib.request.urlopen(request, timeout=self.timeout) as response:
                 return json.loads(response.read().decode("utf-8"))
         except urllib.error.HTTPError as exc:
             body = exc.read().decode("utf-8", "replace")[:800]
-            raise LLMError(f"LLM HTTP {exc.code}: {body[:240]}", exc.code, body) from exc
+            raise LLMError(f"model server HTTP {exc.code}: {body[:240]}", exc.code, body) from exc
         except (urllib.error.URLError, TimeoutError, OSError) as exc:
-            raise LLMError(f"LLM connection failed: {exc}") from exc
+            raise LLMError(f"model server not reachable: {exc}") from exc
+
+    def status(self, max_age: float = 10.0) -> dict[str, Any]:
+        """Is the model server up, and which models / adapter does it serve? Cached for a few seconds."""
+        now = time.monotonic()
+        if self._status and now - self._status.get("_at", 0) < max_age:
+            return self._status
+        info: dict[str, Any] = {"online": False, "models": [], "_at": now}
+        request = urllib.request.Request(f"{self.base_url}/models", headers=self._headers())
+        try:
+            with urllib.request.urlopen(request, timeout=3) as response:
+                data = json.loads(response.read().decode("utf-8"))
+            info["online"] = True
+            info["models"] = [m.get("id") for m in data.get("data", []) if m.get("id")]
+            info["details"] = {m.get("id"): m.get("meta", {}) for m in data.get("data", []) if m.get("id")}
+        except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
+            info["error"] = str(exc)[:160]
+        self._status = info
+        return info
 
 
 def extract_json(text: str) -> Any:

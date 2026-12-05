@@ -27,7 +27,7 @@ ApplicationWindow {
         {k: "Hub", ok: hubUp},
         {k: "Live stream", ok: streamUp},
         {k: "OCR + QR", ok: hubUp && (pipe.ocr || {}).available !== false},
-        {k: "Apertus AI", ok: !!(pipe.ai || {}).configured, optional: true},
+        {k: (pipe.ai || {}).online ? "Apertus 8B · TCS" : "Apertus AI", ok: !!(pipe.ai || {}).online && !!(pipe.ai || {}).threat_ready, optional: true},
         {k: "Renderer", ok: bridge.mediaModuleAvailable, optional: true}
     ]
     readonly property int healthOk: health.filter(h => h.ok).length

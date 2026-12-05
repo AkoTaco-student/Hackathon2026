@@ -75,16 +75,19 @@ class Settings:
     decision_config: Path
     channels_config: Path
 
-    # --- AI ---------------------------------------------------------------------------
-    ai_base_url: str
-    ai_api_key: str
-    ai_model: str
-    ai_vision_model: str
+    # --- AI: Apertus 8B + TCS fine-tune, served by OUR model server (scripts/serve_model.py) ----------------
+    ai_enabled: bool
+    ai_base_url: str              # OpenAI-compatible endpoint of our own model server (Mac or cloud GPU)
+    ai_server_token: str          # optional bearer token when the model server runs on a cloud GPU
+    ai_threat_model: str          # fine-tuned adapter: first risk assessment
+    ai_model: str                 # plain Apertus 8B (adapter off): member questions, case analyst, investigator
+    ai_threat_prompt_file: Path | None
+    ai_on_scenario: bool          # also run the model on simulated scenario reports
+    ai_auto_investigate: bool     # start the Campaign Investigator by itself (off: the expert clicks "Investigate")
     ai_timeout_seconds: float
     ai_agent_mode: str            # auto | tools | json
     ai_max_steps: int
     ai_temperature: float
-    ai_send_images: bool          # send the (sanitised) image to the vision model
 
     # --- OCR ------------------------------------------------------------------------
     ocr_enabled: bool
@@ -103,7 +106,7 @@ class Settings:
 
     @property
     def ai_configured(self) -> bool:
-        return bool(self.ai_base_url and self.ai_api_key and self.ai_model)
+        return bool(self.ai_enabled and self.ai_base_url and self.ai_threat_model)
 
     def load_json(self, path: Path) -> dict[str, Any]:
         return json.loads(path.read_text(encoding="utf-8"))
@@ -122,7 +125,7 @@ def get_settings() -> Settings:
     member_host = e("SENTINEL_MEMBER_HOST", "127.0.0.1")
     member_port = int(e("SENTINEL_MEMBER_PORT", "8080"))
     public_host = "localhost" if member_host in {"127.0.0.1", "0.0.0.0"} else member_host
-    model = e("AI_MODEL", "swiss-ai/apertus-v1.5-70b")
+    prompt_file = e("AI_THREAT_PROMPT_FILE", "")
     return Settings(
         ca_cert=_path(e("SENTINEL_CA_CERT", "certificates/certs/ca_dir/ec_ca_cert.pem")),
         ca_key=_path(e("SENTINEL_CA_KEY", "certificates/certs/ca_dir/ec_ca_private.pem")),
@@ -144,15 +147,18 @@ def get_settings() -> Settings:
         max_upload_bytes=int(e("SENTINEL_MAX_UPLOAD_BYTES", str(12 * 1024 * 1024))),
         decision_config=_path(e("SENTINEL_DECISION_CONFIG", "config/decision.json")),
         channels_config=_path(e("SENTINEL_CHANNELS_CONFIG", "config/official_channels.json")),
-        ai_base_url=e("AI_API_BASE_URL", "https://api.publicai.co/v1").rstrip("/"),
-        ai_api_key=e("AI_API_KEY", ""),
-        ai_model=model,
-        ai_vision_model=e("AI_VISION_MODEL", model),
-        ai_timeout_seconds=float(e("AI_TIMEOUT_SECONDS", "60")),
-        ai_agent_mode=e("AI_AGENT_MODE", "auto").lower(),
-        ai_max_steps=int(e("AI_MAX_STEPS", "5")),
-        ai_temperature=float(e("AI_TEMPERATURE", "0.1")),
-        ai_send_images=_bool(e("AI_SEND_IMAGES", "true")),
+        ai_enabled=_bool(e("AI_ENABLED", "true")),
+        ai_base_url=e("AI_SERVER_URL", "http://127.0.0.1:8090/v1").rstrip("/"),
+        ai_server_token=e("AI_SERVER_TOKEN", ""),
+        ai_threat_model=e("AI_THREAT_MODEL", "sentinel-threat"),
+        ai_model=e("AI_CHAT_MODEL", "apertus-8b"),
+        ai_threat_prompt_file=_path(prompt_file) if prompt_file else None,
+        ai_on_scenario=_bool(e("AI_ON_SCENARIO", "true")),
+        ai_auto_investigate=_bool(e("AI_AUTO_INVESTIGATE", "false")),
+        ai_timeout_seconds=float(e("AI_TIMEOUT_SECONDS", "120")),
+        ai_agent_mode=e("AI_AGENT_MODE", "json").lower(),
+        ai_max_steps=int(e("AI_MAX_STEPS", "4")),
+        ai_temperature=float(e("AI_TEMPERATURE", "0.0")),
         ocr_enabled=_bool(e("SENTINEL_OCR", "true")),
         ocr_languages=e("SENTINEL_OCR_LANGUAGES", "eng+fra+deu+ita"),
         dashboard_poll_seconds=float(e("SENTINEL_DASHBOARD_POLL_SECONDS", "8")),

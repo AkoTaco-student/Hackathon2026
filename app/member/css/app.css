@@ -196,3 +196,18 @@ h3.st{font:700 17px var(--slab);margin:16px 0 4px}
 
 @media (min-width:520px){ .app{border-radius:0} }
 @media (prefers-reduced-motion:reduce){ .feed{scroll-behavior:auto} .typing .dots i{animation:none} }
+
+/* the AI's part in the decision (violet = AI, as on the Desk) */
+.ailine{display:flex;align-items:center;gap:6px;margin-top:6px;font:600 13px var(--sans);color:#5B4BA8}
+.ailine img{width:16px;height:16px}
+.ailine.off{color:var(--text-muted)}
+.aibox{margin-top:12px;border:1.5px solid #5B4BA8;background:#F4F2FC;border-radius:16px;padding:12px 14px}
+.aibox.off{border-color:var(--border);background:var(--box)}
+.aibox h3{display:flex;align-items:center;gap:8px;margin:0 0 6px;font:700 16px var(--slab);color:#3E3180}
+.aibox.off h3{color:var(--ink)}
+.aibox h3 img{width:22px;height:22px}
+.aibox p{margin:6px 0 0;font-size:15px}
+.airow{display:flex;align-items:center;gap:10px}
+.airow b{display:block;font:700 15px var(--slab)}.airow small{color:var(--text-muted);font-size:13px}
+.ainote{color:var(--text-muted);font-size:13px!important}
+.airel{font-weight:600}

@@ -1,0 +1,11 @@
+# Model server only (scripts/serve_model.py). Separate from the hub: use Python 3.10–3.13, e.g.
+#   python3.12 -m venv .venv-model && .venv-model/bin/pip install -r requirements-model.txt
+# (scripts/sentinel.sh model-setup does this.) Apertus support needs transformers >= 4.56.
+torch>=2.5
+transformers>=4.56
+peft>=0.17
+accelerate>=1.0
+safetensors>=0.4
+sentencepiece>=0.2
+starlette>=0.37
+uvicorn>=0.30

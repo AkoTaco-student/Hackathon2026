@@ -1,0 +1,64 @@
+{
+  "roundtrips": {
+    "total": 200,
+    "ok": 200
+  },
+  "tamper": {
+    "header": {
+      "tried": 68,
+      "refused": 68
+    },
+    "body": {
+      "tried": 65,
+      "refused": 65
+    },
+    "tag": {
+      "tried": 67,
+      "refused": 67
+    }
+  },
+  "wrong_key": {
+    "tried": 50,
+    "refused": 50
+  },
+  "plaintext_visible_in_envelope": 0,
+  "recipient_names_in_header": [
+    "tcs-desk"
+  ],
+  "policy": {
+    "valid envelope accepted": true,
+    "replayed envelope refused": true,
+    "stale timestamp (10 min) refused": true,
+    "future timestamp (10 min) refused": true,
+    "envelope for the Desk key sent to the hub refused": true,
+    "evidence the hub could read refused": true,
+    "garbage refused": true
+  },
+  "speed": {
+    "1 KB": {
+      "encrypt_ms": 0.11,
+      "decrypt_ms": 0.1,
+      "overhead_bytes": 509,
+      "MB_per_s": 9.0
+    },
+    "100 KB": {
+      "encrypt_ms": 0.22,
+      "decrypt_ms": 0.19,
+      "overhead_bytes": 511,
+      "MB_per_s": 472.2
+    },
+    "1024 KB": {
+      "encrypt_ms": 1.06,
+      "decrypt_ms": 1.03,
+      "overhead_bytes": 512,
+      "MB_per_s": 985.8
+    },
+    "5120 KB": {
+      "encrypt_ms": 4.8,
+      "decrypt_ms": 4.64,
+      "overhead_bytes": 512,
+      "MB_per_s": 1092.9
+    }
+  },
+  "scheme": "ECDH-ES P-256 + HKDF-SHA256 + AES-256-GCM (SSEV1), one key-wrap per recipient"
+}

@@ -115,7 +115,7 @@ Item {
                 Layout.bottomMargin: 20
                 spacing: 16
                 Panel {
-                    Layout.fillWidth: true; Layout.preferredHeight: 470
+                    Layout.fillWidth: true; Layout.preferredHeight: 520
                     title: "Incoming member cases"
                     subtitle: "Newest first · yellow bar = part of a campaign · click a row to inspect"
                     ColumnLayout {
@@ -164,10 +164,10 @@ Item {
                     }
                 }
                 ColumnLayout {
-                    Layout.preferredWidth: 420; Layout.maximumWidth: 420; Layout.fillWidth: false; Layout.preferredHeight: 470
+                    Layout.preferredWidth: 420; Layout.maximumWidth: 420; Layout.fillWidth: false; Layout.preferredHeight: 520
                     spacing: 16
                     Panel {
-                        Layout.fillWidth: true; Layout.preferredHeight: 160
+                        Layout.fillWidth: true; Layout.preferredHeight: 210; Layout.minimumHeight: 210
                         title: "Reports per minute"
                         subtitle: "Last 60 minutes"
                         MinuteBars { anchors.left: parent.left; anchors.right: parent.right; values: page.m.volume_per_minute || [] }

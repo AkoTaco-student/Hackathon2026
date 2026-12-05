@@ -54,7 +54,7 @@ def pki(tmp_path_factory):
         "SENTINEL_CACHE_DIR": str(base / "cache"),
         "SENTINEL_DESK_PORT": str(_free_port()), "SENTINEL_DESK_HOST": "127.0.0.1",
         "SENTINEL_MEMBER_PORT": str(_free_port()), "SENTINEL_MEMBER_HOST": "127.0.0.1", "SENTINEL_MEMBER_URL": "",
-        "SENTINEL_MEMBER_TLS": "false", "AI_API_KEY": "", "NO_PROXY": "127.0.0.1,localhost", "no_proxy": "127.0.0.1,localhost",
+        "SENTINEL_MEMBER_TLS": "false", "AI_ENABLED": "false", "NO_PROXY": "127.0.0.1,localhost", "no_proxy": "127.0.0.1,localhost",
     }
     previous = {key: os.environ.get(key) for key in env}
     os.environ.update(env)

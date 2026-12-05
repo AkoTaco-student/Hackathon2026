@@ -292,7 +292,29 @@ function diagnosisCard(m, isLatest) {
   }
   return h("div", { class: "card" }, pinChip(true, m, "latest_diagnosis"),
     h("div", { class: "dg" }, gaugeEl(m, 110), h("div", {}, levelRow(m), h("h4", {}, m.headline || ""))),
+    aiLine(m),
     h("button", { type: "button", class: "open", onclick: () => openPin(0) }, t("see_diagnosis"), h("span", {}, "›")));
+}
+function aiLine(m) {
+  const ai = m.ai;
+  if (!ai) return null;
+  return h("div", { class: `ailine${ai.used ? "" : " off"}` }, img("reason-ai-checked"),
+    ai.used ? t("ai_card_on", { pct: ai.risk_percent }) : t("ai_card_off"));
+}
+function aiBlock(m) {
+  const ai = m.ai;
+  if (!ai) return null;
+  if (!ai.used) return h("div", { class: "aibox off" }, h("h3", {}, img("reason-ai-checked"), t("ai_title")), h("p", {}, t("ai_off")));
+  const verdict = t(`ai_v_${ai.verdict === "scam" ? "scam" : ai.verdict === "legit" ? "legit" : "suspicious"}`);
+  return h("div", { class: "aibox" },
+    h("h3", {}, img("reason-ai-checked"), t("ai_title")),
+    h("div", { class: "airow" }, h("span", { html: gauge(Math.max(0, Math.min(100, Number(ai.risk_percent) || 0)), 74) }),
+      h("div", {}, h("b", {}, t("ai_said", { pct: ai.risk_percent, verdict })),
+        ai.confidence != null ? h("small", {}, t("ai_sure", { pct: Math.round(ai.confidence * 100) })) : null)),
+    ai.tactics?.length ? [h("p", { class: "ainote" }, t("ai_noticed")), h("ul", { class: "how" }, ai.tactics.map((x) => h("li", {}, img("tip-doc"), x)))] : null,
+    ai.rationale ? h("p", { class: "ainote" }, `“${ai.rationale}”`) : null,
+    h("p", { class: "airel" }, t(`rel_${ai.relation}`, { final: ai.final_percent })),
+    h("p", { class: "ainote" }, t("ai_local")));
 }
 function helpCard(m, isLatest) {
   const short = m.short || m.plan?.steps?.[0] || "";
@@ -371,7 +393,7 @@ function diagnosisPop(c) {
   const isNew = m.band === "new" || m.show_needle === false;
   const risky = m.band === "suspicious" || m.band === "very_likely_scam";
   const reasons = (m.reasons || []).map((r) => h("li", {}, img(REASON_ICON[r.key] || "tip-doc"), r.text));
-  if (m.ai_used) reasons.push(h("li", {}, img("reason-ai-checked"), t("ai_checked")));
+  if (m.ai_used && !m.ai) reasons.push(h("li", {}, img("reason-ai-checked"), t("ai_checked")));
   const disputed = (c.report?.status === "disputed") || c.disputed;
   return [
     h("h2", {}, t("pin_diagnosis")), verLine(m),
@@ -380,6 +402,7 @@ function diagnosisPop(c) {
         !isNew && BAND_ICON[m.band] ? img(BAND_ICON[m.band]) : null)),
     risky ? h("div", { class: "warn" }, img("warning-hand-stop"), h("div", {}, h("h4", {}, m.headline || ""), h("p", {}, m.action || m.band_explain || "")))
           : h("div", { class: "warn" }, h("div", {}, h("h4", {}, m.headline || ""), h("p", {}, m.band_explain || ""))),
+    aiBlock(m),
     h("h3", { class: "st" }, t("how_reached")), h("ul", { class: "how" }, reasons),
     m.reliability != null ? h("p", { class: "ver" }, t("sure", { pct: Math.round(m.reliability * 100) })) : null,
     h("button", { type: "button", class: "textlink", disabled: disputed, onclick: async (e) => {
@@ -450,7 +473,7 @@ function bindGestures() {
 
 // ------------------------------------------------------------------ sheets and menu
 function showSheet(...children) {
-  $("#sheet").replaceChildren(h("div", { class: "grab" }), ...children);
+  $("#sheet").replaceChildren(h("div", { class: "grab" }), ...children.flat(Infinity).filter((x) => x != null && x !== false));
   $("#sheet").hidden = false; $("#ov").hidden = false;
 }
 function hideSheet() { $("#sheet").hidden = true; if ($("#menu").hidden) $("#ov").hidden = true; }
@@ -506,7 +529,7 @@ function renderMenu() {
   const c = state.current ? state.cases.get(state.current) : null;
   const lock = () => (state.signedIn ? null : h("span", { class: "lk" }, img("lock"), t("sign_in_badge")));
   const item = (icon, label, onclick, extra) => h("button", { type: "button", class: "mi", onclick }, img(icon), h("span", {}, t(label)), extra || null);
-  $("#menu").replaceChildren(
+  $("#menu").replaceChildren(...[
     h("h2", {}, t("menu"), h("button", { type: "button", class: "iconbtn", "aria-label": t("close"), onclick: hideMenu }, img("close-x"))),
     state.signedIn
       ? h("button", { type: "button", class: "signin done", onclick: async () => { state.signedIn = false; await kv("del", "signedIn"); renderMenu(); } },
@@ -519,7 +542,8 @@ function renderMenu() {
     item("phone", "m_call", () => contactSheet("call"), lock()),
     item("headset", "m_tech", () => contactSheet("tech"), lock()),
     c?.report && !c.report.closed ? item("close-case", "m_close", () => { hideMenu(); closeSheet(); }) : null,
-    h("div", { class: "caseid" }, t("case_number"), h("b", {}, c?.report?.case_id || t("no_case")), t("case_number_sub")));
+    h("div", { class: "caseid" }, t("case_number"), h("b", {}, c?.report?.case_id || t("no_case")), t("case_number_sub")),
+  ].filter((x) => x != null));   // replaceChildren() would print a null child as the text "null"
 }
 function showMenu() { renderMenu(); $("#menu").hidden = false; $("#ov").hidden = false; }
 function hideMenu() { $("#menu").hidden = true; if ($("#sheet").hidden) $("#ov").hidden = true; }

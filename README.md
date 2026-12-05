@@ -24,10 +24,21 @@ scripts/member.sh             # opens TCS Digital Assistance in the browser (htt
 
 To run the demo, go to the Desk's **Overview** page and press **▶ Start**. You play the TCS expert, and the runner tells you when it is your turn. Tick "Runner also plays the expert" to automate that. From the terminal, `scripts/sentinel.sh scenario --speed 3` plays the expert steps itself; add `--manual-expert` to do them in the Desk.
 
-* **No AI key needed.** Without one, the rules engine and the community engine answer every report, and the assistant uses templates. To use Apertus, add `AI_API_KEY` to `.env` (Public AI, `swiss-ai/apertus-v1.5-70b`). This enables:
-  * the Threat Analyst, which reads the image through Apertus 1.5 vision on a PII-masked copy;
-  * the conversational assistant;
-  * the Campaign Investigator agent.
+* **The AI runs on our side.** Apertus 8B Instruct with the TCS fine-tune (a LoRA adapter trained on 8,531 labelled
+  messages) runs on our own model server, on the Mac or on a cloud GPU. No message goes to an outside AI service.
+  ```bash
+  hf download swiss-ai/Apertus-8B-Instruct-2509 --local-dir ./apertus-8b   # once, 16 GB
+  scripts/sentinel.sh model-setup                                          # once: .venv-model + copies the adapter
+  scripts/sentinel.sh model-start                                          # 1-3 min to load; then start the hub
+  ```
+  * **Fine-tuned model (`sentinel-threat`)**: the first risk assessment of every report. Its percentage comes from its
+    own token probabilities (P(scam)); the rules then set a floor (hard evidence) and a ceiling (genuine evidence).
+  * **Plain Apertus 8B (`apertus-8b`, same weights, adapter off)**: answers members' questions, the per-case analyst
+    and the Campaign Investigator.
+  * **Without the model server** everything still works: rules + community decide, and both apps say "AI off".
+  * **Where you see it:** member app, Diagnosis card ("Checked by Apertus AI (92%) and our rules") and the violet
+    "What Apertus found" box in the Diagnosis pop-up; Desk, the violet "Engine decision" box on each case, the "AI 92%"
+    chip on queue cards, and "Apertus 8B · TCS" in Pipeline health.
 * **Linux:** `scripts/sentinel.sh` and `scripts/member.sh` also work. Use `video_backend/build_linux.sh` for the renderer.
 
 ## Commands
@@ -37,10 +48,12 @@ To run the demo, go to the Desk's **Overview** page and press **▶ Start**. You
 | `scripts/sentinel.sh up / down / status / reset` | Starts, stops or wipes the TCS backend (hub + Desk) |
 | `scripts/member.sh [--url]` | Opens the member app, starting the hub first if needed |
 | `scripts/sentinel.sh scenario [--speed N] [--manual-expert]` | Sends 30 multilingual member reports through the real member API |
-| `scripts/sentinel.sh evaluate` | Offline evaluation of the engine on the scenario (no servers needed) |
+| `scripts/sentinel.sh evaluate [--with-model]` | Offline evaluation of the engine on the scenario; `--with-model` also asks the fine-tuned Apertus and prints its own score |
+| `scripts/sentinel.sh benchmark [--with-model]` | Masking, encryption and risk-assessment benchmarks; writes `docs/BENCHMARKS.md` |
+| `scripts/sentinel.sh model-setup / model-start / model-stop` | Apertus 8B + TCS fine-tune server (port 8090) |
 | `python scripts/eval_ocr.py` | Field accuracy of the image reader on degraded synthetic photos and screenshots |
 | `scripts/sentinel.sh attack` | Replay, tamper, wrong-key and rogue-certificate attempts. All 11 must be refused |
-| `python -m pytest -q` | Runs 76 tests, including Python↔browser crypto interop, HTTP end-to-end and the AI-first bounds |
+| `python -m pytest -q` | Runs 95 tests, including Python↔browser crypto interop, HTTP end-to-end and the AI-first bounds |
 | `scripts/fetch_vendor.sh` | Vendors the libwebp WebAssembly encoder for the browser (needs npm, run once) |
 
 ## How it works
